@@ -286,24 +286,32 @@ class TritonPythonModel:
         elif self.vocoder == "bigvgan":
             self.compute_mel_fn = self.get_bigvgan_mel_spectrogram
 		
-        self.wav_path = 'elven_1.wav' #'baidu_4100_1-2.wav' # self.wav_path
-        samples, sr = load_audio(self.wav_path)
-        assert sr == 24000, "sample rate hardcoded in server"
-        wav_len = torch.tensor(len(samples),dtype=torch.int32,device="cuda")
-        wav = torch.tensor(np.array([samples], dtype=np.float32), dtype=torch.float32, device="cuda")
-        self.reference_text = "七速双离合变速器不仅平顺，还提升了燃油经济性。"
-        self.reference_text = "What car listing you have? You mean today totally how many car we have, is that?"
-        
-        self.wav_len = wav_len.squeeze()
-        assert wav.shape[0] == 1, "Only support batch size 1 for now."
-        wav = wav[:, :wav_len]
-        ref_rms = torch.sqrt(torch.mean(torch.square(wav)))
-        if ref_rms < self.target_rms:
-            wav = wav * self.target_rms / ref_rms
-            if self.reference_sample_rate != self.target_audio_sample_rate:
-                wav = self.resampler(wav)
-        # wav = wav.to(self.device)
-        self.mel_features = self.compute_mel_fn(wav)
+        self.path = parameters["wav_path"]
+        mapping = {
+            "baidu_4100_1-2.wav":"nc_4100_v3",
+            }
+        prompt_mapping = {
+            "nc_4100_v3":"七速双离合变速器不仅平顺，还提升了燃油经济性。",
+        }
+        self.mel_features = {}
+        for wav_name in mapping.keys():
+            wav_path = self.path + wav_name
+            samples, sr = load_audio(wav_path)
+            assert sr == 24000, "sample rate hardcoded in server"
+            wav_len = torch.tensor(len(samples),dtype=torch.int32,device="cuda")
+            wav = torch.tensor(np.array([samples], dtype=np.float32), dtype=torch.float32, device="cuda")
+            self.reference_text = prompt_mapping[wav_name] # "七速双离合变速器不仅平顺，还提升了燃油经济性。"
+
+            self.wav_len = wav_len.squeeze()
+            assert wav.shape[0] == 1, "Only support batch size 1 for now."
+            wav = wav[:, :wav_len]
+            ref_rms = torch.sqrt(torch.mean(torch.square(wav)))
+            if ref_rms < self.target_rms:
+                wav = wav * self.target_rms / ref_rms
+                if self.reference_sample_rate != self.target_audio_sample_rate:
+                    wav = self.resampler(wav)
+            # wav = wav.to(self.device)
+            self.mel_features[mapping[wav_name]] = self.compute_mel_fn(wav)
 
     def get_vocos_mel_spectrogram(self, waveform):
         mel = self.mel_stft(waveform)
@@ -354,6 +362,7 @@ class TritonPythonModel:
             # speed = from_dlpack(speeds.to_dlpack())
 
             speakers = pb_utils.get_input_tensor_by_name(request, "speaker").as_numpy()
+            speakers = speakers[0][0].decode("utf-8")
             speed_factors = pb_utils.get_input_tensor_by_name(request, "speed_factor")
             speed_factor = from_dlpack(speed_factors.to_dlpack())
             volumes = pb_utils.get_input_tensor_by_name(request, "volume")
@@ -375,7 +384,7 @@ class TritonPythonModel:
             if self.use_perf:
                 torch.cuda.nvtx.range_pop()
 
-            mel_features = self.mel_features
+            mel_features = self.mel_features[speakers]
             mel_features_list.append(mel_features)
             
             reference_mel_len.append(mel_features.shape[1])
