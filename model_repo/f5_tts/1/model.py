@@ -300,7 +300,7 @@ class TritonPythonModel:
             assert sr == 24000, "sample rate hardcoded in server"
             wav_len = torch.tensor(len(samples),dtype=torch.int32,device="cuda")
             wav = torch.tensor(np.array([samples], dtype=np.float32), dtype=torch.float32, device="cuda")
-            self.reference_text = prompt_mapping[wav_name] # "七速双离合变速器不仅平顺，还提升了燃油经济性。"
+            self.reference_text = prompt_mapping[mapping[wav_name]] # "七速双离合变速器不仅平顺，还提升了燃油经济性。"
 
             self.wav_len = wav_len.squeeze()
             assert wav.shape[0] == 1, "Only support batch size 1 for now."
