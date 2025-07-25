@@ -47,33 +47,9 @@ parameters [
 
 input [
   {
-    name: "text"
+    name: "input"
     data_type: TYPE_STRING
-    dims: [1]
-  },
-  {
-    name: "speaker"
-    data_type: TYPE_STRING
-    dims: [1]
-    optional: True
-  },
-  {
-    name: "speed_factor"
-    data_type: TYPE_FP32
-    dims: [1]
-    optional: True
-  },
-  {
-    name: "volume"
-    data_type: TYPE_INT32
-    dims: [1]
-    optional: True
-  },
-  {
-    name: "userRequestId"
-    data_type: TYPE_STRING
-    dims: [1]
-    optional: True
+    dims: [-1]
   }
 ]
 output [

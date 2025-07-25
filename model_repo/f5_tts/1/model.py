@@ -353,22 +353,29 @@ class TritonPythonModel:
 
             #reference_text = pb_utils.get_input_tensor_by_name(request, "reference_text").as_numpy()
             #reference_text = reference_text[0][0].decode("utf-8")
-            reference_text_list.append(self.reference_text)
-            target_text = pb_utils.get_input_tensor_by_name(request, "text").as_numpy()
-            target_text = target_text[0][0].decode("utf-8")
-            target_text_list.append(target_text)
+            # reference_text_list.append(self.reference_text)
+            # target_text = pb_utils.get_input_tensor_by_name(request, "text").as_numpy()
+            # target_text = target_text[0][0].decode("utf-8")
+            # target_text_list.append(target_text)
             
-            # speeds = pb_utils.get_input_tensor_by_name(request, "speed")
-            # speed = from_dlpack(speeds.to_dlpack())
+            # # speeds = pb_utils.get_input_tensor_by_name(request, "speed")
+            # # speed = from_dlpack(speeds.to_dlpack())
 
-            speakers = pb_utils.get_input_tensor_by_name(request, "speaker").as_numpy()
-            speakers = speakers[0][0].decode("utf-8")
-            speed_factors = pb_utils.get_input_tensor_by_name(request, "speed_factor")
-            speed_factor = from_dlpack(speed_factors.to_dlpack())
-            volumes = pb_utils.get_input_tensor_by_name(request, "volume")
-            volume = from_dlpack(volumes.to_dlpack())
-            userRequestIds = pb_utils.get_input_tensor_by_name(request, "userRequestId").as_numpy()
+            # speakers = pb_utils.get_input_tensor_by_name(request, "speaker").as_numpy()
+            # speakers = speakers[0][0].decode("utf-8")
+            # speed_factors = pb_utils.get_input_tensor_by_name(request, "speed_factor")
+            # speed_factor = from_dlpack(speed_factors.to_dlpack())
+            # volumes = pb_utils.get_input_tensor_by_name(request, "volume")
+            # volume = from_dlpack(volumes.to_dlpack())
+            # userRequestIds = pb_utils.get_input_tensor_by_name(request, "userRequestId").as_numpy()
             
+            input_tensor = pb_utils.get_input_tensor_by_name(request,"input").as_numpy()
+            input_tensors = json.loads(input_tensor[0][0])
+            text = input_tensors['text']
+            speakers = input_tensors['speaker']
+            speed_factor = input_tensors['speed_factor']
+            volume = input_tensors['volume']
+            userRequestId = input_tensors['userRequestId']
 
             if has_two_or_more_uppercase(target_text):
                 local_speed = 0.9

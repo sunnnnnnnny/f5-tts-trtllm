@@ -29,7 +29,6 @@ import numpy as np
 import requests
 import soundfile as sf
 import base64
-text = "Hey, everyone! Good afternoon. Welcome to my live stream. Today, I got three really nice cars to show you all, so do come and check them out ya? If you like what you see, do follow our live stream and share it with your family and friends, okay? Thanks a lot, everyone!Hey bros, listen up! The Toyota Vios 1.5A E is a classic and reliable model from Toyota! Got plenty of legroom at the back, perfect for dropping off and picking up kids, daily commutes, and even fitting three people comfortably! The best part? This car's super durable, you can drive it for ten years without any worries! Comes with dual airbags and ABS, safety features that give you peace of mind when travelling with elders and kids! Plus, it’s fuel-efficient, saves you a lot on petrol whether you’re driving in the city or on the highway. The money you save on fuel can go towards many more good meals! Many families choose this as their family car, the reviews are top-notch! If you think it’s a good fit, don't forget to give it a thumbs up! Any questions about the specs or want to compare models, just leave a comment or DM me on WeChat, I’ll give you a detailed one-to-one answer.No more blabbering, let me show you this Toyota Vios 1.5A E directly! It’s a classic 2008 model, blue body that looks great and hides dirt well, perfect for daily errands like picking up kids or grocery shopping without worrying about washing the car. Even though it's over ten years old, Toyota’s reputation for being fuel-efficient and robust is well-known, and maintenance costs are low. Ideal for those on a tight budget or new drivers who need a reliable car to practice with, saving you a ton of money! At this price, it’s practically a steal, many savvy drivers are snapping it up. If you think it’s a good deal, give it a thumbs up, and if you have any specific questions about the car or price, leave a comment or DM me on WeChat, I’ll reply instantly and help you out one-to-one.Look at the top left corner of your screen, you can see the car and its price. We’ve already got the price sorted for you. If you have any questions, just drop them in the comments, we’ll get back to you ASAP. Also, do share this with your friends, can or not? Thanks guys. If you’re interested, click the button on the screen to leave your contact info, and we’ll reach out to you as soon as possible.Lah, bosses, you all see the top left corner of the screen? We already got the price for this car sorted out for you guys, so don't worry.The annual depreciation cost for this car is 11,420, but don't stress, because the COE for this car still has a full 3 years left, until February 2028. This means you can use it worry-free for the next three years without any COE issues. The depreciation cost is reasonable, and you'll save time and money in the coming years.Lah, bros, this Toyota Vios 1.5A E was first registered on 22 February 2008, and it's had more than 6 owners already. Even though it has been transferred many times, this car's value for money is really high. You know how the second-hand car market can be, with all sorts of stuff mixed in. But this car has been transferred multiple times, which shows that its quality and performance are recognized by many. No need to fill forms, no need to wait! Just click on the profile pic, message us on WeChat, come down to check and test drive the car, and our customer service girls will register and contact you. Miss it, you miss out!If anyone has any more questions, just leave them in the comments, we'll do our best to help. "
 
 
 def get_args():
@@ -98,21 +97,13 @@ def prepare_request(
     #samples=np.array([[1.0]])
     #samples = samples.reshape(1, -1).astype(np.float32)
     speeds = np.array([[args.speed]], dtype=np.float32)
-    speaker = "speaker"
+    speaker = "nc_4100_v3"
     speed_factor = np.array([[1.0]], dtype=np.float32)
-    volume = np.array([[1.0]], dtype=np.int32)
+    volume = np.array([[0]], dtype=np.int32)
     userRequestId = "111111"
     
     data = {
         "inputs": [
-            #{"name": "reference_wav", "shape": samples.shape, "datatype": "FP32", "data": samples.tolist()},
-            #{
-            #    "name": "reference_wav_len",
-            #    "shape": lengths.shape,
-            #    "datatype": "INT32",
-            #    "data": lengths.tolist(),
-            #},
-            #{"name": "reference_text", "shape": [1, 1], "datatype": "BYTES", "data": [reference_text]},
             {"name": "text", "shape": [1, 1], "datatype": "BYTES", "data": [target_text]},
             {"name":"speaker", "shape": [1,1],"datatype": "BYTES","data": [speaker]},
             {"name":"speed_factor", "shape": speed_factor.shape,"datatype": "FP32","data": speed_factor.tolist()},
@@ -203,10 +194,6 @@ def main():
         with open('output_audio'+str(i)+'.wav','wb') as f:
             f.write(audio_data)
     
-        # audio_data = base64.b64decode(output['audio']) 
-        #audio = np.array(audio, dtype=np.float32)
-        #sf.write("output_audio"+str(i)+".wav", audio, 24000, "PCM_16")
-
     print(time_list,',')
 
 import threading
