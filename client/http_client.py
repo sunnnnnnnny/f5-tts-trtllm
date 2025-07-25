@@ -25,7 +25,7 @@ if __name__ == "__main__":
     }
     import time
     a = time.time()
-    res = requests.post(url="http://localhost:8000/v2/models/f5-tts/versions/1/infer", json=request_data)
+    res = requests.post(url="http://localhost:8000/v2/models/f5_tts/versions/1/infer", json=request_data)
     print(time.time() - a )
 
     res = res.json()

@@ -62,7 +62,7 @@ output [
 
 instance_group [
   {
-    count: 6
+    count: 1
     kind: KIND_GPU
   }
 ]
