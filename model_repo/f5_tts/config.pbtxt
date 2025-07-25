@@ -41,7 +41,7 @@ parameters [
   },
   {
    key: "wav_path",
-   value: {string_value:"/models/F5/wav"}
+   value: {string_value:"/models/F5/wav/"}
   }
 ]
 
