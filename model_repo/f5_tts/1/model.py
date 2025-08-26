@@ -463,14 +463,14 @@ class TritonPythonModel:
             if self.use_perf:
                 torch.cuda.nvtx.range_pop()
 
-            mel_feature = self.mel_features[speakers]
-            mel_features_list.append(mel_feature)
+            mel_features = self.mel_features[speakers]
+            mel_features_list.append(mel_features)
             
-            reference_mel_len.append(mel_feature.shape[1])
+            reference_mel_len.append(mel_features.shape[1])
             estimated_reference_target_mel_len.append(
                 int(
                     # mel_features.shape[1] * (1 + len(target_text.encode("utf-8")) / len(reference_text.encode("utf-8")))
-                    mel_feature.shape[1] * (1 + len(target_text.encode("utf-8")) / len(self.prompt_mapping[speakers]) / local_speed)
+                    mel_features.shape[1] * (1 + len(target_text.encode("utf-8")) / len(self.prompt_mapping[speakers]) / local_speed)
                 )
             )
 
