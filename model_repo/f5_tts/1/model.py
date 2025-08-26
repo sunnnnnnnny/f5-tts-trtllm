@@ -448,13 +448,14 @@ class TritonPythonModel:
             volume = input_tensors['volume']
             userRequestId = input_tensors['userRequestId']
             
-            if has_two_or_more_uppercase(target_text):
-                local_speed = 0.9
-            else:
-                local_speed = 1.0
+            # if has_two_or_more_uppercase(target_text):
+            #     local_speed = 0.9
+            # else:
+            #     local_speed = 1.0
+            local_speed = 1.0
 
-            if len(target_text) < 10:
-                local_speed = 0.3
+            # if len(target_text) < 10:
+            #     local_speed = 0.3
             
             text = self.prompt_mapping[speakers] + target_text
             reference_target_texts_list.append(text)
