@@ -400,8 +400,8 @@ class TritonPythonModel:
             ref_rms = torch.sqrt(torch.mean(torch.square(wav)))
             if ref_rms < self.target_rms:
                 wav = wav * self.target_rms / ref_rms
-                if self.reference_sample_rate != self.target_audio_sample_rate:
-                    wav = self.resampler(wav)
+            if self.reference_sample_rate != self.target_audio_sample_rate:
+                wav = self.resampler(wav)
             # wav = wav.to(self.device)
             self.mel_features[mapping[wav_name]] = self.compute_mel_fn(wav)
 
@@ -462,14 +462,14 @@ class TritonPythonModel:
             if self.use_perf:
                 torch.cuda.nvtx.range_pop()
 
-            mel_features = self.mel_features[speakers]
-            mel_features_list.append(mel_features)
+            mel_feature = self.mel_features[speakers]
+            mel_features_list.append(mel_feature)
             
-            reference_mel_len.append(mel_features.shape[1])
+            reference_mel_len.append(mel_feature.shape[1])
             estimated_reference_target_mel_len.append(
                 int(
                     # mel_features.shape[1] * (1 + len(target_text.encode("utf-8")) / len(reference_text.encode("utf-8")))
-                    mel_features.shape[1] * (1 + len(target_text.encode("utf-8")) / len(self.prompt_mapping[speakers]) / local_speed)
+                    mel_feature.shape[1] * (1 + len(target_text.encode("utf-8")) / len(self.prompt_mapping[speakers]) / local_speed)
                 )
             )
 
