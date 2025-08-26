@@ -23,18 +23,18 @@ if __name__ == "__main__":
         ],
         "outputs": [{"name": "waveform"}]
     }
-    import time
-    a = time.time()
-    res = requests.post(url="http://localhost:8000/v2/models/f5_tts/versions/1/infer", json=request_data)
-    print(time.time() - a )
+    for i in range(10):
+        import time
+        a = time.time()
+        res = requests.post(url="http://localhost:8000/v2/models/f5_tts/versions/1/infer", json=request_data)  
+        # res = requests.post(url="http://aiplatform-gn.inneryiche.com/v2/models/f5_tts/infer", json=request_data)
+        print(time.time() - a )
 
-    res = res.json()
-    import pdb;pdb.set_trace()
-    # output = json.loads(res["outputs"][0]['data'][0])
-    # print(output["message"])
-    # for i, mask in enumerate(output['mask_output']):
-    #     decoded_bytes = base64.b64decode(mask)
-    #     image = cv2.imdecode(np.frombuffer(decoded_bytes, np.uint8), cv2.IMREAD_COLOR)
-    #     cv2.imwrite(f"trt_mask{i}.jpg", image)
+        res = res.json()
+        audio = res["outputs"][0]["data"]
+
+        audio_data = base64.b64decode(audio[0])
+        with open('output_audio'+str(i)+'.mp3','wb') as f:
+            f.write(audio_data)
 
 

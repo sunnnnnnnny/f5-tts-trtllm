@@ -335,23 +335,23 @@ class TritonPythonModel:
             "nc_chaochao_v3.wav":"nc_chaochao_v3",
             "nc_pengpeng_v3.wav":"nc_pengpeng_v3",
         }
-        prompt_mapping = {
-        # 0530版本
-        "nc_4100_v3":"七速双离合变速器不仅平顺，还提升了燃油经济性。",        
-        "nc_6546_v3":"这种设计不仅拉长了车身比例，还使整车看起来更加动感。",        
-        "nc_5118_v3":"比亚迪海豚采用海洋美学设计理念，整体造型时尚动感。",        
-        "nc_4176_v3":"其前脸部分配备了双层进气格删和黑色中网，大灯与格删相融合，拉伸了横向视觉效果。",        
-        "nc_4106_v3":"大灯组采用了奔驰最新的家族式设计风格，内部配备了双L型的日间行车灯，具有极高的辨识度。",        
-        "nc_4164_v3":"车身侧面线条舒展，隐藏式门把手和车顶行李架的加入，增添了整车的运动感。",        
-        "nc_yunxia_v3":"特斯拉也提醒，使用过程中，驾驶员要时刻留意路况。",        
-        "nc_yunxi_v3":"阿维塔这波操作太狠了，直接突袭欧洲豪车圈。",        
-        "nc_xiaoyi_v3":"无论是城市通勤还是短途旅行，都能轻松应对。",        
-        "nc_xiaoxiao_v3":"填充物厚实柔软提供了极佳的支撑与舒适度。",        
-        "nc_yunjian_v3":"美股三大指数集体跳水，特斯拉股价更是一泻千里。",        
-        "nc_yunyang_v3":"曾经的魏小理格局已然改变，未来一直坚持的换电模式。", 
+        self.prompt_mapping = {
+            # 0530版本
+            "nc_4100_v3":"七速双离合变速器不仅平顺，还提升了燃油经济性。",        
+            "nc_6546_v3":"这种设计不仅拉长了车身比例，还使整车看起来更加动感。",        
+            "nc_5118_v3":"比亚迪海豚采用海洋美学设计理念，整体造型时尚动感。",        
+            "nc_4176_v3":"其前脸部分配备了双层进气格删和黑色中网，大灯与格删相融合，拉伸了横向视觉效果。",        
+            "nc_4106_v3":"大灯组采用了奔驰最新的家族式设计风格，内部配备了双L型的日间行车灯，具有极高的辨识度。",        
+            "nc_4164_v3":"车身侧面线条舒展，隐藏式门把手和车顶行李架的加入，增添了整车的运动感。",        
+            "nc_yunxia_v3":"特斯拉也提醒，使用过程中，驾驶员要时刻留意路况。",        
+            "nc_yunxi_v3":"阿维塔这波操作太狠了，直接突袭欧洲豪车圈。",        
+            "nc_xiaoyi_v3":"无论是城市通勤还是短途旅行，都能轻松应对。",        
+            "nc_xiaoxiao_v3":"填充物厚实柔软提供了极佳的支撑与舒适度。",        
+            "nc_yunjian_v3":"美股三大指数集体跳水，特斯拉股价更是一泻千里。",        
+            "nc_yunyang_v3":"曾经的魏小理格局已然改变，未来一直坚持的换电模式。", 
 
-        # 0710版本
-        "nc_5_v3":"前排座椅具备十二向电动调节、加热、通风和按摩功能，为乘客带来极致的舒适体验。",
+            # 0710版本
+            "nc_5_v3":"前排座椅具备十二向电动调节、加热、通风和按摩功能，为乘客带来极致的舒适体验。",
             "nc_111_v3":"动力系统搭载前后双电机智能四驱系统，实现五秒级零百加速能力。",
             "nc_4146_v3": "新车提供了奶咖白、琉璃红、风暴灰、极光绿共四款车漆颜色选择。",
             "nc_4148_v3":"作为两百一十二品牌焕新后的首款产品，它标志着一个新时代的开始。",
@@ -392,9 +392,9 @@ class TritonPythonModel:
             assert sr == 24000, "sample rate hardcoded in server"
             wav_len = torch.tensor(len(samples),dtype=torch.int32,device="cuda")
             wav = torch.tensor(np.array([samples], dtype=np.float32), dtype=torch.float32, device="cuda")
-            self.reference_text = prompt_mapping[mapping[wav_name]] # "七速双离合变速器不仅平顺，还提升了燃油经济性。"
+            # self.reference_text = prompt_mapping[mapping[wav_name]] # "七速双离合变速器不仅平顺，还提升了燃油经济性。"
 
-            self.wav_len = wav_len.squeeze()
+            wav_len = wav_len.squeeze()
             assert wav.shape[0] == 1, "Only support batch size 1 for now."
             wav = wav[:, :wav_len]
             ref_rms = torch.sqrt(torch.mean(torch.square(wav)))
@@ -456,7 +456,7 @@ class TritonPythonModel:
             if len(target_text) < 10:
                 local_speed = 0.3
             
-            text = self.reference_text + target_text
+            text = self.prompt_mapping['speakers'] + target_text
             reference_target_texts_list.append(text)
 
             if self.use_perf:
@@ -469,7 +469,7 @@ class TritonPythonModel:
             estimated_reference_target_mel_len.append(
                 int(
                     # mel_features.shape[1] * (1 + len(target_text.encode("utf-8")) / len(reference_text.encode("utf-8")))
-                    mel_features.shape[1] * (1 + len(target_text.encode("utf-8")) / len(self.reference_text.encode("utf-8")) / local_speed)
+                    mel_features.shape[1] * (1 + len(target_text.encode("utf-8")) / len(self.prompt_mapping['speakers']) / local_speed)
                 )
             )
 
