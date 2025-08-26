@@ -26,8 +26,8 @@ if __name__ == "__main__":
     for i in range(10):
         import time
         a = time.time()
-        res = requests.post(url="http://localhost:8000/v2/models/f5_tts/versions/1/infer", json=request_data)  
-        # res = requests.post(url="http://aiplatform-gn.inneryiche.com/v2/models/f5_tts/infer", json=request_data)
+        # res = requests.post(url="http://localhost:8000/v2/models/f5_tts/versions/1/infer", json=request_data)  
+        res = requests.post(url="http://aiplatform-gn.inneryiche.com/v2/models/f5_tts/infer", json=request_data)
         print(time.time() - a )
 
         res = res.json()
