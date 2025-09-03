@@ -453,7 +453,7 @@ class TritonPythonModel:
             else:
                 local_speed = 1.0
 
-            if len(target_text) < 10:
+            if len(target_text.encode("utf-8")) < 10:
                 local_speed = 0.3
             
             text = self.prompt_mapping[speakers] + target_text
