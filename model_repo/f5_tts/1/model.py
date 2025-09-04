@@ -69,6 +69,10 @@ def get_tokenizer(vocab_file_path: str):
 
 
 def convert_char_to_pinyin(reference_target_texts_list, polyphone=True):
+    if jieba.dt.initialized is False:
+        jieba.default_logger.setLevel(50)  # CRITICAL
+        jieba.initialize()
+        
     final_reference_target_texts_list = []
     custom_trans = str.maketrans(
         {";": ",", "“": '"', "”": '"', "‘": "'", "’": "'"}
@@ -385,6 +389,13 @@ class TritonPythonModel:
             "nc_chaochao_v3":"为什么要上班，因为要还贷款，为什么要还贷款，因为花了钱。",
             "nc_pengpeng_v3":"宝子们赶紧行动起来吧，这波福利机不可失，失不再来抓紧抢购吧。",
         }
+
+        mapping = {
+            "baidu_4100_1-2.wav":"nc_4100_v3",
+        }
+        self.prompt_mapping = {
+            "nc_4100_v3":"七速双离合变速器不仅平顺，还提升了燃油经济性。",
+        } 
         self.mel_features = {}
         for wav_name in mapping.keys():
             wav_path = self.path + wav_name
@@ -483,6 +494,7 @@ class TritonPythonModel:
         reference_mel_len_tensor = torch.LongTensor(reference_mel_len).to(self.device)
 
         pinyin_list = convert_char_to_pinyin(reference_target_texts_list, polyphone=True)
+        print(pinyin_list)
         text_pad_sequence = list_str_to_idx(pinyin_list, self.vocab_char_map)
 
         for i, item in enumerate(text_pad_sequence):
