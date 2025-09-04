@@ -390,12 +390,12 @@ class TritonPythonModel:
             "nc_pengpeng_v3":"宝子们赶紧行动起来吧，这波福利机不可失，失不再来抓紧抢购吧。",
         }
 
-        mapping = {
-            "baidu_4189_152-6.wav": "nc_4189_v3",
-        }
-        self.prompt_mapping = {
-            "nc_4189_v3":"备胎外挂的设计不仅方便了更换轮胎，更增添了一份越野的气息。",
-        } 
+        # mapping = {
+        #     "baidu_4189_152-6.wav": "nc_4189_v3",
+        # }
+        # self.prompt_mapping = {
+        #     "nc_4189_v3":"备胎外挂的设计不仅方便了更换轮胎，更增添了一份越野的气息。",
+        # } 
         self.mel_features = {}
         for wav_name in mapping.keys():
             wav_path = self.path + wav_name
@@ -473,14 +473,15 @@ class TritonPythonModel:
             if self.use_perf:
                 torch.cuda.nvtx.range_pop()
 
-            mel_features = self.mel_features[speakers]
-            mel_features_list.append(mel_features)
+            # mel_features = self.mel_features[speakers]
+            # mel_features_list.append(mel_features)
+            mel_features_list.append(self.mel_features[speakers])
             
-            reference_mel_len.append(mel_features.shape[1])
+            reference_mel_len.append(self.mel_features[speakers].shape[1])
             estimated_reference_target_mel_len.append(
                 int(
-                    # mel_features.shape[1] * (1 + len(target_text.encode("utf-8")) / len(reference_text.encode("utf-8")))
-                    mel_features.shape[1] * (1 + len(target_text.encode("utf-8")) / len(self.prompt_mapping[speakers].encode("utf-8")) / local_speed)
+                    # self.mel_features[speakers].shape[1] * (1 + len(target_text.encode("utf-8")) / len(reference_text.encode("utf-8")))
+                    self.mel_features[speakers].shape[1] * (1 + len(target_text.encode("utf-8")) / len(self.prompt_mapping[speakers].encode("utf-8")) / local_speed)
                 )
             )
 
@@ -494,7 +495,7 @@ class TritonPythonModel:
         reference_mel_len_tensor = torch.LongTensor(reference_mel_len).to(self.device)
 
         pinyin_list = convert_char_to_pinyin(reference_target_texts_list, polyphone=True)
-        print(pinyin_list)
+        # print(pinyin_list)
         text_pad_sequence = list_str_to_idx(pinyin_list, self.vocab_char_map)
 
         for i, item in enumerate(text_pad_sequence):
