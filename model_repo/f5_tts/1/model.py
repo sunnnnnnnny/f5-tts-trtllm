@@ -69,9 +69,9 @@ def get_tokenizer(vocab_file_path: str):
 
 
 def convert_char_to_pinyin(reference_target_texts_list, polyphone=True):
-    if jieba.dt.initialized is False:
-        jieba.default_logger.setLevel(50)  # CRITICAL
-        jieba.initialize()
+    # if jieba.dt.initialized is False:
+    #     jieba.default_logger.setLevel(50)  # CRITICAL
+    #     jieba.initialize()
 
     final_reference_target_texts_list = []
     custom_trans = str.maketrans(
@@ -390,12 +390,12 @@ class TritonPythonModel:
             "nc_pengpeng_v3":"宝子们赶紧行动起来吧，这波福利机不可失，失不再来抓紧抢购吧。",
         }
 
-        # mapping = {
-        #     "baidu_4100_1-2.wav":"nc_4100_v3",
-        # }
-        # self.prompt_mapping = {
-        #     "nc_4100_v3":"七速双离合变速器不仅平顺，还提升了燃油经济性。",
-        # } 
+        mapping = {
+            "baidu_4100_1-2.wav":"nc_4100_v3",
+        }
+        self.prompt_mapping = {
+            "nc_4100_v3":"七速双离合变速器不仅平顺，还提升了燃油经济性。",
+        } 
         self.mel_features = {}
         for wav_name in mapping.keys():
             wav_path = self.path + wav_name
