@@ -391,10 +391,10 @@ class TritonPythonModel:
         }
 
         mapping = {
-            "baidu_4100_1-2.wav":"nc_4100_v3",
+            "baidu_4189_152-6.wav": "nc_4189_v3",
         }
         self.prompt_mapping = {
-            "nc_4100_v3":"七速双离合变速器不仅平顺，还提升了燃油经济性。",
+            "nc_4189_v3":"备胎外挂的设计不仅方便了更换轮胎，更增添了一份越野的气息。",
         } 
         self.mel_features = {}
         for wav_name in mapping.keys():
