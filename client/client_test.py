@@ -155,7 +155,7 @@ def call_tts(orig_text:str,text:str,speaker:str,file_name:str):
             "Input":{
                 "orig_text":orig_text,
                 "text": text,
-                "text_lang":"en",
+                "text_lang":"zh",
                 "volume":0,
                 "speed_factor": 1.0,
                 "speaker":speaker

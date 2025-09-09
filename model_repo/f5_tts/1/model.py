@@ -457,7 +457,7 @@ class TritonPythonModel:
             speakers = input_tensors['speaker']
             speed_factor = input_tensors['speed_factor']
             volume = input_tensors['volume']
-            userRequestId = input_tensors['userRequestId']
+            # userRequestId = input_tensors['userRequestId']
             
             if has_two_or_more_uppercase(target_text):
                 local_speed = 0.9
