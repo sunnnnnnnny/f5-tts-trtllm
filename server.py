@@ -1,6 +1,7 @@
 import requests
 import time
 import numpy as np
+import torch
 import base64
 import json
 from func_timeout import func_set_timeout
