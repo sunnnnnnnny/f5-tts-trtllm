@@ -55,6 +55,7 @@ from fastapi import FastAPI, Response, File, UploadFile, Form, Request
 async def inference_tts(request: Request):
 
     try:
+        t0 = time.time()
         req = await request.body()
         input_data = json.loads(req)["data"]["Input"]
         req = json.loads(req.decode('utf-8'))
