@@ -106,7 +106,7 @@ async def inference_tts(request: Request):
         cost_time = str(time.time() - t0)
         log.info("cost time : " + cost_time)
         # rtf = float(cost_time) / speech_len
-        log.info(f"rtf: {rtf}")
+        # log.info(f"rtf: {rtf}")
         req["data"]["Input"]["cost_time"] = cost_time
         # req["data"]["Input"]["rtf"] = rtf
         log.info(f"final req: {req}")
