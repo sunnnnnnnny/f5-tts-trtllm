@@ -6,6 +6,7 @@ import json
 from func_timeout import func_set_timeout
 from tools.log import log,Loggers
 from tools.save_cloud import get_s3_client
+import os
 ark_mode = os.getenv("ark")
 from fastapi import FastAPI, UploadFile, Form, File, Body
 from fastapi.responses import StreamingResponse
@@ -18,7 +19,6 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"])
-
 @func_set_timeout(1)#设定函数超执行时间_
 def update_mp3(wav, userRequestId):
     if ark_mode == "prod":
@@ -142,8 +142,6 @@ async def inference_tts(request: Request):
             "userRequestId": userRequestId,
             "version": "nc_yc_tts_v3",
         }
-
-
 if __name__ == '__main__':
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=50005)
