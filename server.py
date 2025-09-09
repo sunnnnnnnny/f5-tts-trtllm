@@ -22,6 +22,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"])
+u = get_s3_client()
 @func_set_timeout(1)#设定函数超执行时间_
 def update_mp3(wav, userRequestId):
     if ark_mode == "prod":
