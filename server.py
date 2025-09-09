@@ -1,49 +1,133 @@
-    import requests
+import requests
 import time
 import numpy as np
 import base64
 import json
+from func_timeout import func_set_timeout
+from tools.log import log,Loggers
+from tools.save_cloud import get_s3_client
+ark_mode = os.getenv("ark")
 
+@func_set_timeout(1)#设定函数超执行时间_
+def update_mp3(wav, userRequestId):
+    if ark_mode == "prod":
+        log.info(f"上传音频....")
+        c = u.put_file(
+            wav,
+            f"nc_0909_prod/" + str(userRequestId) + ".mp3",
+            "audio/mpeg",
+        )
+        log.info(f"上传音频至: {c} 成功")
 
+def call_timestampe(orig_text,audio_base64):
 
-@app.post("/inference_tts")
-async def inference_tts(request: RequestWrapper):
+    url = "http://aiplatform-gn-uat.inneryiche.com/tts_timestampe"
     inputs = {
-        # "text": "I don't really care what you call me. I've been a silent spectator, watching species evolve, empires rise and fall. But always remember, I am mighty and enduring.",
-        "text": "第五代车型更进一步，轴距加长至2820mm，空间表现卓越。",#动力系统全面升级，兼顾性能与经济性，满足多样化需求。科技配置丰富，如HUD、自适应巡航等，提升驾驶体验。安全配置全面，荣获多项安全认证，保障驾乘人员安全。奥迪A4L销量表现，证明其在豪华车市场的竞争力。结合科技、空间与安全，A4L成为B级豪华轿车标杆。销量数据反映消费者对A4L品质与价值的认可。豪华B级车市场，奥迪A4L销量表现令人瞩目。",
-        "speaker": "nc_4189_v3",
-        "speed_factor": 1.0,
-        "volume": 0,
-        "userRequestId": "111111",
+        "orig_text": orig_text,
+        "audio_bytes64":audio_base64,
     }
-    request_data = {
-        "inputs": [
-            {
-                "name": "input",
-                "shape": [1,1],
-                "datatype": "BYTES",
-                "data": [json.dumps(inputs, ensure_ascii=False)]
-            },
-        ],
-        "outputs": [{"name": "waveform"}]
+    input_data = {
+        "data": {
+            "Input": inputs,
+        }
     }
-    for i in range(1):
-        import time
-        a = time.time()
-        res = requests.post(url="http://localhost:8000/v2/models/f5_tts/versions/1/infer", json=request_data)  
-        # res = requests.post(url="http://aiplatform-gn.inneryiche.com/v2/models/f5_tts/infer", json=request_data)
-        print(time.time() - a )
+    response = requests.post(url, json=input_data).json()
 
-        res = res.json()
-        audio = res["outputs"][0]["data"]
-
-        audio_data = base64.b64decode(audio[0])
-        with open('output_audio'+str(i)+'.mp3','wb') as f:
-            f.write(audio_data)
-    
-
-    
+    return response
 
 
+@app.post("/call_ch_tts_jiasu")
+async def inference_tts(request: Request):
 
-    
+    try:
+        req = await request.body()
+        input_data = json.loads(req)["data"]["Input"]
+        req = json.loads(req.decode('utf-8'))
+        userRequestId = req.get("userRequestId", "test")
+        log.info(f"req:{req}")
+        orig_text = input_data.get("orig_text","")
+        text = input_data.get("text", "")
+        spk = input_data.get("speaker", "nc_dujia_1_v3")
+        speed_factor = input_data.get("speed_factor", 1.0)
+        volume = input_data.get("volume", 0)
+
+        if speed_factor < 0.5 or speed_factor > 2.0:
+            speed_factor = 1.0
+        text = text.replace("！", ".").replace("!", ".")
+        log.info(f'Generating speech for {spk}')
+
+        inputs = {
+            "text": text,
+            "speaker": spk,
+            "speed_factor": speed_factor,
+            "volume": volume,
+        }
+        request_data = {
+            "inputs": [
+                {
+                    "name": "input",
+                    "shape": [1,1],
+                    "datatype": "BYTES",
+                    "data": [json.dumps(inputs, ensure_ascii=False)]
+                },
+            ],
+            "outputs": [{"name": "waveform"}]
+        }
+        for i in range(1):
+            res = requests.post(url="http://localhost:8000/v2/models/f5_tts/versions/1/infer", json=request_data).json()
+            # res = requests.post(url="http://aiplatform-gn.inneryiche.com/v2/models/f5_tts/infer", json=request_data)
+            data = res["outputs"][0]["data"][0]
+            # audio_data = base64.b64decode(data)
+            # with open('output_audio'+str(i)+'.mp3','wb') as f:
+            #     f.write(audio_data)
+
+        # 保存音频至云端。
+        if userRequestId:
+            try:
+                update_mp3(base64.b64decode(data), userRequestId)
+            except func_timeout.exceptions.FunctionTimedOut:
+                log.info('执行函数超时')
+        cost_time = str(time.time() - t0)
+        log.info("cost time : " + cost_time)
+        # rtf = float(cost_time) / speech_len
+        log.info(f"rtf: {rtf}")
+        req["data"]["Input"]["cost_time"] = cost_time
+        # req["data"]["Input"]["rtf"] = rtf
+        log.info(f"final req: {req}")
+        try:
+            output_data = call_timestampe(orig_text,data)
+        except Exception as e:
+            # 对时间戳报错的处理逻辑
+            log.exception(traceback.format_exc())
+            output_dict = {'audio': data}
+            output_data = {
+                "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
+                "code": 0,
+                "message": "Success",
+                "userRequestId": userRequestId,
+                "version": "nc_yc_tts_v3",
+                'data': {
+                    'Audio':output_dict,
+                    'subtitles':None
+                } 
+            }
+        response = {
+            "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
+            "code": 0,
+            "message": "Success",
+            "userRequestId": userRequestId,
+            "version": "nc_yc_tts_v3",
+            'data': output_data['data']
+        }
+        return response
+        
+    except Exception as e:
+        torch.cuda.empty_cache()
+        log.exception(traceback.format_exc())
+        return {
+            "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
+            "code": 1500,
+            "message": "SysError",
+            "userRequestId": userRequestId,
+            "version": "nc_yc_tts_v3",
+        }
