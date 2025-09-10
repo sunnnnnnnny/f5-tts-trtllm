@@ -53,7 +53,7 @@ def call_timestampe(orig_text,audio_base64):
     return response
 
 from fastapi import FastAPI, Response, File, UploadFile, Form, Request
-@app.post("/call_ch_tts_jiasu")
+@app.post("/call_sg_tts_jiasu")
 async def inference_tts(request: Request):
 
     try:
