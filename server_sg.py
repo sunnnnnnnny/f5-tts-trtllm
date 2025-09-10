@@ -147,13 +147,14 @@ async def inference_tts(request: Request):
         req["data"]["Input"]["rtf"] = rtf
         req["data"]["Input"]["text"] = text
         log.info(f"final req: {req}")
+        output_dict = {'audio': data}
         response = {
             "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
             "code": 0,
             "message": "Success",
             "userRequestId": userRequestId,
             "version": "singapore_tts_v1",
-            'data': data
+            'data': output_dict
         }
         return response
         
