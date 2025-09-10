@@ -69,7 +69,6 @@ async def inference_tts(request: Request):
         speed_factor = input_data.get("speed_factor", 1.0)
         volume = input_data.get("volume", 0)
 
-
         # 根据产品反馈的响度调整
         if spk in ["nc_5118_v3","nc_xiaoxiao_v3","nc_yunxia_v3","nc_xiaoyin_v3","nc_4149_v3","nc_4195_v3","nc_dujia_6","nc_dujia_2"]:
             volume += 3
