@@ -152,7 +152,7 @@ async def inference_tts(request: Request):
             "message": "Success",
             "userRequestId": userRequestId,
             "version": "nc_yc_tts_v3",
-            'data': output_data['data']
+            'data': output_data
         }
         return response
         

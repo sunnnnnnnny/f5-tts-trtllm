@@ -36,21 +36,36 @@ def update_mp3(wav, userRequestId):
         )
         log.info(f"上传音频至: {c} 成功")
 
-def call_timestampe(orig_text,audio_base64):
-
-    url = "http://aiplatform-gn-uat.inneryiche.com/tts_timestampe"
-    inputs = {
-        "orig_text": orig_text,
-        "audio_bytes64":audio_base64,
+def tts_replace(text,ark_mode='prod',data_type = "sg_tts",userRequestId=""):
+    header = {
+        "Token": "ae15bfd45069400c86d8f5571c521728"
     }
+
+    if ark_mode == 'prod':
+        host = "http://aiplatform-pbs.inneryiche.com/arges/taskflow/infer"   # 生产环境
+    else:
+        host = "http://aiplatform-gn-uat.inneryiche.com/arges/taskflow/infer"  # 预发环境
+
     input_data = {
+        "appId": "fbdd0248-ad1b-4041-a777-95960c0264sg",
+        "userId": "IN0001",
+        "userRequestId": userRequestId,
         "data": {
-            "Input": inputs,
+            "info": {
+                "org_txt": text,
+                "type": data_type,
+            }
         }
     }
-    response = requests.post(url, json=input_data).json()
+    result = text
+    try:
+        response = requests.post(host, json=input_data, headers=header).json()
+        if response["code"] == 0:
+            result = response['data']['info_res']['result']
+    except Exception as e:
+        print("error")
 
-    return response
+    return result
 
 from fastapi import FastAPI, Response, File, UploadFile, Form, Request
 @app.post("/call_sg_tts_jiasu")
@@ -68,9 +83,17 @@ async def inference_tts(request: Request):
         spk = input_data.get("speaker", "nc_dujia_1_v3")
         speed_factor = input_data.get("speed_factor", 1.0)
         volume = input_data.get("volume", 0)
-
+        audio_type = input_data.get("audio_type", "mp3")
+        if spk == "elven_1" or spk == "sethisfy":
+            volume += 15
+        else:
+            volume += 12
+        if speed_factor < 0.5 or speed_factor > 2.0:
+            speed_factor = 1.0
+        if speed_factor ==1.0:speed_factor=0.95
 
         text = text.replace("！", ".").replace("!", ".")
+        text = tts_replace(text= text,ark_mode=ark_mode,data_type = "sg_tts",userRequestId=userRequestId)
         log.info(f'Generating speech for {spk}')
 
         inputs = {
@@ -78,6 +101,7 @@ async def inference_tts(request: Request):
             "speaker": spk,
             "speed_factor": speed_factor,
             "volume": volume,
+            "audio_type":audio_type,
         }
         request_data = {
             "inputs": [
@@ -121,31 +145,15 @@ async def inference_tts(request: Request):
         log.info(f"rtf: {rtf}")
         req["data"]["Input"]["cost_time"] = cost_time
         req["data"]["Input"]["rtf"] = rtf
+        req["data"]["Input"]["text"] = text
         log.info(f"final req: {req}")
-        try:
-            output_data = call_timestampe(orig_text,data)
-        except Exception as e:
-            # 对时间戳报错的处理逻辑
-            log.exception(traceback.format_exc())
-            output_dict = {'audio': data}
-            output_data = {
-                "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
-                "code": 0,
-                "message": "Success",
-                "userRequestId": userRequestId,
-                "version": "nc_yc_tts_v3",
-                'data': {
-                    'Audio':output_dict,
-                    'subtitles':None
-                } 
-            }
         response = {
             "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
             "code": 0,
             "message": "Success",
             "userRequestId": userRequestId,
-            "version": "nc_yc_tts_v3",
-            'data': output_data['data']
+            "version": "singapore_tts_v1",
+            'data': data
         }
         return response
         
@@ -157,7 +165,7 @@ async def inference_tts(request: Request):
             "code": 1500,
             "message": "SysError",
             "userRequestId": userRequestId,
-            "version": "nc_yc_tts_v3",
+            "version": "singapore_tts_v1",
         }
 if __name__ == '__main__':
     import uvicorn

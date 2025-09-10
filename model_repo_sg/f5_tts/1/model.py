@@ -198,6 +198,39 @@ def speed_change(input_audio:np.ndarray, speed:float, sr:int):
     return processed_audio
 
 
+def convert_wav_bytes_to_opus_bytes(wav_bytes, sample_rate=48000, bitrate="256k", volume=0):
+    """
+    将字节类型的WAV数据转换为字节类型的MP3数据
+    :param wav_bytes: WAV音频的字节数据
+    :return: MP3音频的字节数据
+    """
+    # log.info(f"convert_wav_bytes_to_opus_bytes")
+    # 从WAV字节数据创建AudioSegment对象
+    audio = AudioSegment.from_wav(io.BytesIO(wav_bytes))
+    audio = audio + volume
+    # 重新采样至指定的采样率（如果需要）
+    if audio.frame_rate != sample_rate:
+        audio = audio.set_frame_rate(sample_rate)
+    # 创建一个BytesIO对象用于保存MP3数据
+    mp3_buffer = io.BytesIO()
+    # 导出到BytesIO对象
+    # audio.export(mp3_buffer, format="opus", bitrate=bitrate)
+    audio.export(
+        mp3_buffer, format="opus", 
+        bitrate=bitrate,
+        parameters=[
+            "-strict", "-2", 
+            "-page_duration", "20",          # 分页时长
+            # "-frame_duration", "20",         # Opus 帧时长
+            # "-application", "audio",         # 优化模式（voip/audio）
+            # "-vbr", "on",                    # 启用可变比特率
+            # "-compression_level", "10"       # 最高压缩质量
+        ]
+    )    
+    # 获取MP3的字节数据并重置缓冲区的位置以便重新读取
+    mp3_bytes = mp3_buffer.getvalue()
+    mp3_buffer.seek(0)
+    return mp3_bytes
 
 
 def convert_wav_bytes_to_mp3_bytes(wav_bytes, sample_rate=16000, bitrate="32k", volume=0):
@@ -367,6 +400,7 @@ class TritonPythonModel:
             speakers = input_tensors['speaker']
             speed_factor = input_tensors['speed_factor']
             volume = input_tensors['volume']
+            audio_type = input_tensors['audio_type']
             # userRequestId = input_tensors['userRequestId']
 
             local_speed = 0.9
@@ -440,7 +474,10 @@ class TritonPythonModel:
             # 后处理相关逻辑
             _, wav_data = audio_postprocess(audio = audio.squeeze(),sr=self.target_audio_sample_rate, speed_factor=speed_factor)
             wav_data = pack_audio(BytesIO(), wav_data, self.target_audio_sample_rate, "wav").getvalue()
-            wav = convert_wav_bytes_to_mp3_bytes(wav_data, volume=volume)
+            if audio_type == "opus":
+                wav = convert_wav_bytes_to_opus_bytes(wav_data, volume=volume)
+            else:
+                wav = convert_wav_bytes_to_mp3_bytes(wav_data, volume=volume)
             data = base64.b64encode(wav).decode('utf-8')
             # audio = torch.tensor([[3.14]]) # 为统计正确的rtf，减少wav数据过大的影响，记得注释
             #audio = pb_utils.Tensor.from_dlpack("waveform", data)
