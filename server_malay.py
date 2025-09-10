@@ -68,7 +68,7 @@ def tts_replace(text, ark_mode="prod", data_type="malay_tts", userRequestId=""):
 
 
 from fastapi import FastAPI, Response, File, UploadFile, Form, Request
-@app.post("/call_sg_tts_jiasu")
+@app.post("/call_malay_tts_jiasu")
 async def inference_tts(request: Request):
 
     try:
