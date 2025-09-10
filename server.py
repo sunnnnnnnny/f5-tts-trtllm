@@ -10,10 +10,11 @@ from func_timeout import func_set_timeout
 from tools.log import log,Loggers
 from tools.save_cloud import get_s3_client
 import os
-ark_mode = os.getenv("ark")
 from fastapi import FastAPI, UploadFile, Form, File, Body
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
+
+ark_mode = os.getenv("ark")
 app = FastAPI()
 # set cross region allowance
 app.add_middleware(
@@ -23,6 +24,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"])
 u = get_s3_client()
+
 @func_set_timeout(1)#设定函数超执行时间_
 def update_mp3(wav, userRequestId):
     if ark_mode == "prod":
@@ -67,8 +69,15 @@ async def inference_tts(request: Request):
         speed_factor = input_data.get("speed_factor", 1.0)
         volume = input_data.get("volume", 0)
 
+
+        # 根据产品反馈的响度调整
+        if spk in ["nc_5118_v3","nc_xiaoxiao_v3","nc_yunxia_v3","nc_xiaoyin_v3","nc_4149_v3","nc_4195_v3","nc_dujia_6","nc_dujia_2"]:
+            volume += 3
+        if spk in ["nc_yunjian_v3","nc_yunyang_v3","nc_yunxi_v3","nc_dujia_1"]:
+            volume += 6
         if speed_factor < 0.5 or speed_factor > 2.0:
             speed_factor = 1.0
+
         text = text.replace("！", ".").replace("!", ".")
         log.info(f'Generating speech for {spk}')
 
@@ -89,26 +98,37 @@ async def inference_tts(request: Request):
             ],
             "outputs": [{"name": "waveform"}]
         }
-        for i in range(1):
+        try:
+
             res = requests.post(url="http://localhost:8000/v2/models/f5_tts/versions/1/infer", json=request_data).json()
             # res = requests.post(url="http://aiplatform-gn.inneryiche.com/v2/models/f5_tts/infer", json=request_data)
             data = res["outputs"][0]["data"][0]
-            # audio_data = base64.b64decode(data)
-            # with open('output_audio'+str(i)+'.mp3','wb') as f:
-            #     f.write(audio_data)
-
+            audio_data = base64.b64decode(data)
+            total_bits = len(audio_data) * 8
+            duration = total_bits / (32 * 1000)
+            print(f"Audio duration: {duration} seconds")
+        except Exception as e:
+            torch.cuda.empty_cache()
+            log.exception(traceback.format_exc())
+            return {
+                "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
+                "code": 1500,
+                "message": "TTS error",
+                "userRequestId": userRequestId,
+                "version": "nc_yc_tts_v3",
+            }
         # 保存音频至云端。
         if userRequestId:
             try:
-                update_mp3(base64.b64decode(data), userRequestId)
+                update_mp3(audio_data, userRequestId)
             except func_timeout.exceptions.FunctionTimedOut:
                 log.info('执行函数超时')
         cost_time = str(time.time() - t0)
         log.info("cost time : " + cost_time)
-        # rtf = float(cost_time) / speech_len
-        # log.info(f"rtf: {rtf}")
+        rtf = float(cost_time) / duration
+        log.info(f"rtf: {rtf}")
         req["data"]["Input"]["cost_time"] = cost_time
-        # req["data"]["Input"]["rtf"] = rtf
+        req["data"]["Input"]["rtf"] = rtf
         log.info(f"final req: {req}")
         try:
             output_data = call_timestampe(orig_text,data)
