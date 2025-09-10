@@ -80,14 +80,14 @@ async def inference_tts(request: Request):
         log.info(f"req:{req}")
         orig_text = input_data.get("orig_text","")
         text = input_data.get("text", "")
-        spk = input_data.get("speaker", "nc_dujia_1_v3")
+        spk = input_data.get("speaker", "elven_1")
         speed_factor = input_data.get("speed_factor", 1.0)
         volume = input_data.get("volume", 0)
         audio_type = input_data.get("audio_type", "mp3")
-        if spk == "elven_1" or spk == "sethisfy":
-            volume += 15
-        else:
-            volume += 12
+        # if spk == "elven_1" or spk == "sethisfy":
+        #     volume += 15
+        # else:
+        #     volume += 12
         if speed_factor < 0.5 or speed_factor > 2.0:
             speed_factor = 1.0
         if speed_factor ==1.0:speed_factor=0.95
