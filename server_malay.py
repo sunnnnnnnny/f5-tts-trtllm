@@ -87,7 +87,7 @@ async def inference_tts(request: Request):
         if spk == "Saidah":
             volume -= 3
         if spk == "Saidah" or spk == "live_ace_mistermotor_1":
-            speed_factor == 0.9
+            speed_factor == 0.95
         if speed_factor < 0.5 or speed_factor > 2.0:
             speed_factor = 1.0
 

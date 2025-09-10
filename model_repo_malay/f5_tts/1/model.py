@@ -464,7 +464,7 @@ class TritonPythonModel:
             audio_type = input_tensors['audio_type']
             # userRequestId = input_tensors['userRequestId']
 
-            local_speed = 0.95
+            local_speed = 1.0
             if len(target_text.encode("utf-8")) < 10:
                 local_speed = 0.3
             
