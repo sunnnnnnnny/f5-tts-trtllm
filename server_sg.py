@@ -154,7 +154,9 @@ async def inference_tts(request: Request):
             "message": "Success",
             "userRequestId": userRequestId,
             "version": "singapore_tts_v1",
-            'data': output_dict
+            'data': {
+                "Audio":output_dict
+            }
         }
         return response
         

@@ -134,25 +134,25 @@ async def inference_tts(request: Request):
         except Exception as e:
             # 对时间戳报错的处理逻辑
             log.exception(traceback.format_exc())
-            output_dict = {'audio': data}
-            output_data = {
-                "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
-                "code": 0,
-                "message": "Success",
-                "userRequestId": userRequestId,
-                "version": "nc_yc_tts_v3",
-                'data': {
-                    'Audio':output_dict,
-                    'subtitles':None
-                } 
-            }
+            # output_dict = {'audio': data}
+            # output_data = {
+            #     "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
+            #     "code": 0,
+            #     "message": "Success",
+            #     "userRequestId": userRequestId,
+            #     "version": "nc_yc_tts_v3",
+            #     'data': {
+            #         'Audio':output_dict,
+            #         'subtitles':None
+            #     } 
+            # }
         response = {
             "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
             "code": 0,
             "message": "Success",
             "userRequestId": userRequestId,
             "version": "nc_yc_tts_v3",
-            'data': output_data
+            'data': output_data['data']
         }
         return response
         
