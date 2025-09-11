@@ -93,7 +93,6 @@ def text_to_speech(text, spk, speed_factor, volume, audio_type, target_sample_ra
             "speaker": spk,
             "speed_factor": speed_factor,
             "volume": volume,
-            "audio_type": audio_type,
         }
         request_data = {
             "inputs": [
@@ -173,7 +172,7 @@ async def inference_tts(request: Request):
         text = text.replace("！", ".").replace("!", ".")
         log.info(f'Generating speech for {spk}')
         
-        audio_bytes,total_duration = text_to_speech(text=text,spk=spk,speed_factor=speed_factor,volume=volume,)
+        audio_bytes,total_duration = text_to_speech(text=text,spk=spk,speed_factor=speed_factor,volume=volume)
     
         # 保存音频至云端。
         if userRequestId:
