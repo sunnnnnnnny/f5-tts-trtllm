@@ -13,6 +13,7 @@ import os
 from fastapi import FastAPI, UploadFile, Form, File, Body
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, Response, File, UploadFile, Form, Request
 
 ark_mode = os.getenv("ark")
 app = FastAPI()
@@ -52,7 +53,99 @@ def call_timestampe(orig_text,audio_base64):
 
     return response
 
-from fastapi import FastAPI, Response, File, UploadFile, Form, Request
+
+def chunk_text(text, max_chars=135):
+    """
+    Splits the input text into chunks, each with a maximum number of characters.
+    """
+    chunks = []
+    current_chunk = ""
+    # Split the text into sentences based on punctuation followed by whitespace
+    sentences = re.split(r"(?<=[;:,.!?])\s+|(?<=[；：，。！？])", text)
+
+    for sentence in sentences:
+        if len(current_chunk.encode("utf-8")) + len(sentence.encode("utf-8")) <= max_chars:
+            current_chunk += sentence + " " if sentence and len(sentence[-1].encode("utf-8")) == 1 else sentence
+        else:
+            if current_chunk:
+                chunks.append(current_chunk.strip())
+            current_chunk = sentence + " " if sentence and len(sentence[-1].encode("utf-8")) == 1 else sentence
+
+    if current_chunk:
+        chunks.append(current_chunk.strip())
+
+    return chunks
+
+
+def text_to_speech(text, spk, speed_factor, volume, audio_type, target_sample_rate=16000):
+    # 将文本切分成多个块
+    text_chunks = chunk_text(text)
+    print(f"文本已切分为 {len(text_chunks)} 个片段")
+    
+    all_audio_data = []
+    
+    for i, chunk in enumerate(text_chunks):
+        print(f"处理第 {i+1}/{len(text_chunks)} 个文本片段")
+        
+        # 构建单个片段的请求数据
+        inputs = {
+            "text": chunk,
+            "speaker": spk,
+            "speed_factor": speed_factor,
+            "volume": volume,
+            "audio_type": audio_type,
+        }
+        request_data = {
+            "inputs": [
+                {
+                    "name": "input",
+                    "shape": [1, 1],
+                    "datatype": "BYTES",
+                    "data": [json.dumps(inputs, ensure_ascii=False)]
+                },
+            ],
+            "outputs": [{"name": "waveform"}]
+        }
+        
+        try:
+            # 发送请求到TTS服务
+            res = requests.post(
+                url="http://localhost:8000/v2/models/f5_tts/versions/1/infer",
+                json=request_data
+            ).json()
+            
+            # 解码音频数据
+            data = res["outputs"][0]["data"][0]
+            audio_data = base64.b64decode(data)
+            
+            # 计算单个片段的时长
+            total_bits = len(audio_data) * 8
+            duration = total_bits / (32 * 1000)
+            print(f"片段 {i+1} 时长: {duration:.2f} 秒")
+            
+            # 将音频数据转换为numpy数组（假设是PCM格式）
+            audio_np = np.frombuffer(audio_data, dtype=np.int16)
+            all_audio_data.append(audio_np)
+            
+        except Exception as e:
+            print(f"处理片段 {i+1} 时出错: {str(e)}")
+            continue
+    
+    # 合并所有音频片段（直接拼接，无淡入淡出）
+    if not all_audio_data:
+        print("没有生成任何音频数据")
+        return None
+    
+    # 直接拼接所有音频片段
+    final_audio = np.concatenate(all_audio_data)
+    
+    # 计算总时长
+    total_duration = len(final_audio) / target_sample_rate
+    print(f"合并后总时长: {total_duration:.2f} 秒")
+    
+    # 将最终音频转换回字节
+    return final_audio.tobytes(),total_duration
+
 @app.post("/call_ch_tts_jiasu")
 async def inference_tts(request: Request):
 
@@ -79,58 +172,24 @@ async def inference_tts(request: Request):
 
         text = text.replace("！", ".").replace("!", ".")
         log.info(f'Generating speech for {spk}')
-
-        inputs = {
-            "text": text,
-            "speaker": spk,
-            "speed_factor": speed_factor,
-            "volume": volume,
-        }
-        request_data = {
-            "inputs": [
-                {
-                    "name": "input",
-                    "shape": [1,1],
-                    "datatype": "BYTES",
-                    "data": [json.dumps(inputs, ensure_ascii=False)]
-                },
-            ],
-            "outputs": [{"name": "waveform"}]
-        }
-        try:
-
-            res = requests.post(url="http://localhost:8000/v2/models/f5_tts/versions/1/infer", json=request_data).json()
-            # res = requests.post(url="http://aiplatform-gn.inneryiche.com/v2/models/f5_tts/infer", json=request_data)
-            data = res["outputs"][0]["data"][0]
-            audio_data = base64.b64decode(data)
-            total_bits = len(audio_data) * 8
-            duration = total_bits / (32 * 1000)
-            print(f"Audio duration: {duration} seconds")
-        except Exception as e:
-            torch.cuda.empty_cache()
-            log.exception(traceback.format_exc())
-            return {
-                "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
-                "code": 1500,
-                "message": "TTS error",
-                "userRequestId": userRequestId,
-                "version": "nc_yc_tts_v3",
-            }
+        
+        audio_bytes,total_duration = text_to_speech(text=text,spk=spk,speed_factor=speed_factor,volume=volume,)
+    
         # 保存音频至云端。
         if userRequestId:
             try:
-                update_mp3(audio_data, userRequestId)
+                update_mp3(audio_bytes, userRequestId)
             except func_timeout.exceptions.FunctionTimedOut:
                 log.info('执行函数超时')
         cost_time = str(time.time() - t0)
         log.info("cost time : " + cost_time)
-        rtf = float(cost_time) / duration
+        rtf = float(cost_time) / total_duration
         log.info(f"rtf: {rtf}")
         req["data"]["Input"]["cost_time"] = cost_time
         req["data"]["Input"]["rtf"] = rtf
         log.info(f"final req: {req}")
         try:
-            output_data = call_timestampe(orig_text,data)
+            output_data = call_timestampe(orig_text,base64.b64encode(audio_bytes).decode('utf-8'))
         except Exception as e:
             # 对时间戳报错的处理逻辑
             log.exception(traceback.format_exc())
