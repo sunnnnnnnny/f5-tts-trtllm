@@ -77,7 +77,7 @@ def chunk_text(text, max_chars=135):
     return chunks
 
 
-def text_to_speech(text, spk, speed_factor, volume, audio_type, target_sample_rate=16000):
+def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
     # 将文本切分成多个块
     text_chunks = chunk_text(text)
     print(f"文本已切分为 {len(text_chunks)} 个片段")
