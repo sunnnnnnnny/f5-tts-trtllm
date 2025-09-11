@@ -137,8 +137,7 @@ def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
     # 检查是否有有效音频
     if not all_audio_segments:
         print("所有文本片段处理失败，没有生成任何音频数据")
-        return None, 0, audio_type
-    
+        return None, 0
     # 合并音频片段
     combined = AudioSegment.empty()
     for segment in all_audio_segments:
@@ -146,11 +145,11 @@ def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
     
     # 导出为指定格式的字节数据
     buffer = io.BytesIO()
-    combined.export(buffer, format=audio_type)
+    combined.export(buffer, format="mp3")
     final_audio = buffer.getvalue()
     
-    print(f"合并后总时长: {total_duration:.2f} 秒，格式: {audio_type}")
-    return final_audio, total_duration, audio_type
+    print(f"合并后总时长: {total_duration:.2f} 秒")
+    return final_audio, total_duration
 
 @app.post("/call_ch_tts_jiasu")
 async def inference_tts(request: Request):
