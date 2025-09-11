@@ -82,7 +82,7 @@ def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
     text_chunks = chunk_text(text)
     print(f"文本已切分为 {len(text_chunks)} 个片段")
     
-    all_audio_bytes = []  # 直接存储字节数据
+    all_audio_segments = []   # 直接存储字节数据
     total_duration = 0.0  # 总时长
     for i, chunk in enumerate(text_chunks):
         print(f"处理第 {i+1}/{len(text_chunks)} 个文本片段")
@@ -116,31 +116,41 @@ def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
             # 解码音频数据
             data = res["outputs"][0]["data"][0]
             audio_bytes = base64.b64decode(data)
-            print('audio_bytes',audio_bytes)
-            all_audio_bytes.append(audio_bytes)
-            
-            # 计算单个片段的时长（简单估算）
-            # 注意：对于压缩格式，这种计算方式可能不准确
-            chunk_bits = len(audio_bytes) * 8
-            chunk_duration = chunk_bits / (32 * 1000)  # 假设32kbps的比特率
+
+            # 使用pydub加载音频数据
+            audio_segment = AudioSegment.from_file(
+                io.BytesIO(audio_bytes), 
+                format="mp3"
+            )
+
+            # 记录时长
+            chunk_duration = len(audio_segment) / 1000  # 转换为秒
             total_duration += chunk_duration
             print(f"片段 {i+1} 时长: {chunk_duration:.2f} 秒")
             
+            all_audio_segments.append(audio_segment)
+
         except Exception as e:
             print(f"处理片段 {i+1} 时出错: {str(e)}")
             continue
     
-    # 检查是否有有效音频数据
-    if not all_audio_bytes:
+    # 检查是否有有效音频
+    if not all_audio_segments:
         print("所有文本片段处理失败，没有生成任何音频数据")
-        return None, 0
+        return None, 0, audio_type
     
-    # 直接拼接所有音频字节（适合同种格式）
-    # 如果只有一个片段，直接返回该片段
-    final_audio = b''.join(all_audio_bytes) if len(all_audio_bytes) > 1 else all_audio_bytes[0]
+    # 合并音频片段
+    combined = AudioSegment.empty()
+    for segment in all_audio_segments:
+        combined += segment
     
-    print(f"合并后总时长: {total_duration:.2f} 秒")
-    return final_audio, total_duration
+    # 导出为指定格式的字节数据
+    buffer = io.BytesIO()
+    combined.export(buffer, format=audio_type)
+    final_audio = buffer.getvalue()
+    
+    print(f"合并后总时长: {total_duration:.2f} 秒，格式: {audio_type}")
+    return final_audio, total_duration, audio_type
 
 @app.post("/call_ch_tts_jiasu")
 async def inference_tts(request: Request):
