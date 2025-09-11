@@ -82,7 +82,8 @@ def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
     text_chunks = chunk_text(text)
     print(f"文本已切分为 {len(text_chunks)} 个片段")
     
-    all_audio_data = []
+    all_audio_bytes = []  # 直接存储字节数据
+    total_duration = 0.0  # 总时长
     for i, chunk in enumerate(text_chunks):
         print(f"处理第 {i+1}/{len(text_chunks)} 个文本片段")
         print('chunk',chunk)
