@@ -83,13 +83,11 @@ def chunk_text(text, max_chars=135):
 def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
     # 将文本切分成多个块
     text_chunks = chunk_text(text)
-    print(f"文本已切分为 {len(text_chunks)} 个片段")
     
     all_audio_segments = []   # 直接存储字节数据
-    total_duration = 0.0  # 总时长
+    total_duration = 0.01  # 总时长
     for i, chunk in enumerate(text_chunks):
         print(f"处理第 {i+1}/{len(text_chunks)} 个文本片段")
-        print('chunk',chunk)
         # 构建单个片段的请求数据
         inputs = {
             "text": chunk,
@@ -135,7 +133,6 @@ def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
 
         except Exception as e:
             print(f"处理片段 {i+1} 时出错: {str(e)}")
-            continue
     
     # 检查是否有有效音频
     if not all_audio_segments:
