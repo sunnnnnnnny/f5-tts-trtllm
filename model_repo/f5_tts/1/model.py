@@ -555,7 +555,7 @@ class TritonPythonModel:
         responses = []
         index = 0
         for i,num in enumerate(merge):  # batch # eq: [1,1,3,4,1,1,1,1,1,1]
-            whole_audio = torch.tensor([], dtype=torch.float32).to(self.device)
+            whole_audio = torch.tensor([], dtype=torch.float32)#.to(self.device)
             for j in range(num):
                 ref_me_len = reference_mel_len[index]
                 estimated_mel_len = estimated_reference_target_mel_len[index]
