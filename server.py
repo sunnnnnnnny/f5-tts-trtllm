@@ -56,67 +56,6 @@ def call_timestampe(orig_text,audio_base64):
 
     return response
 
-
-def text_to_speech(text_chunks, spk, speed_factor, volume, target_sample_rate=16000):
-    total_duration = 0.01  # 总时长
-    inputs = {
-        "text": chunk,
-        "speaker": spk,
-        "speed_factor": speed_factor,
-        "volume": volume,
-    }
-    request_data = {
-        "inputs": [
-            {
-                "name": "input",
-                "shape": [1, 1],
-                "datatype": "BYTES",
-                "data": [json.dumps(inputs, ensure_ascii=False)]
-            },
-        ],
-        "outputs": [{"name": "waveform"}]
-    }
-        
-    try:
-        # 发送请求到TTS服务
-        res = requests.post(
-            url="http://localhost:8000/v2/models/f5_tts/versions/1/infer",
-            json=request_data
-        ).json()
-        
-        # 解码音频数据
-        data = res["outputs"][0]["data"][0]
-        audio_bytes = base64.b64decode(data)
-
-          
-
-            # 记录时长
-            chunk_duration = len(audio_segment) / 1000  # 转换为秒
-            total_duration += chunk_duration
-            print(f"片段 {i+1} 时长: {chunk_duration:.2f} 秒")
-            
-            all_audio_segments.append(audio_segment)
-
-        except Exception as e:
-            print(f"处理片段 {i+1} 时出错: {str(e)}")
-    
-    # 检查是否有有效音频
-    if not all_audio_segments:
-        print("所有文本片段处理失败，没有生成任何音频数据")
-        return None, 0
-    # 合并音频片段
-    combined = AudioSegment.empty()
-    for segment in all_audio_segments:
-        combined += segment
-    
-    # 导出为指定格式的字节数据
-    buffer = io.BytesIO()
-    combined.export(buffer, format="mp3")
-    final_audio = buffer.getvalue()
-    
-    print(f"合并后总时长: {total_duration:.2f} 秒")
-    return final_audio, total_duration
-
 @app.post("/call_ch_tts_jiasu")
 async def inference_tts(request: Request):
 
