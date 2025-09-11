@@ -14,7 +14,7 @@ from fastapi import FastAPI, UploadFile, Form, File, Body
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, Response, File, UploadFile, Form, Request
-
+import re
 ark_mode = os.getenv("ark")
 app = FastAPI()
 # set cross region allowance
