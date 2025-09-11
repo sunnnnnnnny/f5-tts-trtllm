@@ -40,8 +40,8 @@ def tts_replace(text, ark_mode="prod", data_type="malay_tts", userRequestId=""):
     header = {"Token": "ae15bfd45069400c86d8f5571c521728"}
 
     if ark_mode == "prod":
-        host = "http://aiplatform-gn-uat.inneryiche.com/arges/taskflow/infer"  # 预发环境
-        # host = "http://aiplatform-pbs.inneryiche.com/arges/taskflow/infer"  # 生产环境
+        # host = "http://aiplatform-gn-uat.inneryiche.com/arges/taskflow/infer"  # 预发环境
+        host = "http://aiplatform-pbs.inneryiche.com/arges/taskflow/infer"  # 生产环境
     else:
         host = "http://aiplatform-gn-uat.inneryiche.com/arges/taskflow/infer"  # 预发环境
 
