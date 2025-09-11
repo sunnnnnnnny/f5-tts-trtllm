@@ -116,6 +116,7 @@ def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
             # 解码音频数据
             data = res["outputs"][0]["data"][0]
             audio_bytes = base64.b64decode(data)
+            print('audio_bytes',audio_bytes)
             all_audio_bytes.append(audio_bytes)
             
             # 计算单个片段的时长（简单估算）
