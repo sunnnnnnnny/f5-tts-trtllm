@@ -131,9 +131,9 @@ def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
             continue
     
     # 合并所有音频片段（直接拼接，无淡入淡出）
-    if not all_audio_data:
-        print("没有生成任何音频数据")
-        return None
+    # if not all_audio_data:
+    #     print("没有生成任何音频数据")
+    #     return None
     
     # 直接拼接所有音频片段
     final_audio = np.concatenate(all_audio_data)
