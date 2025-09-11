@@ -34,7 +34,7 @@ if __name__ == "__main__":
     # import pdb;pdb.set_trace()
     # output = json.loads()
     audio_data = base64.b64decode(output)  # base64.b64decode(audio))
-    with open('/sharedir/nlp/workspace/guohu/project/tts_server/f5-tts-trtllm/client/output/demo.mp3','wb') as f:
+    with open('./demo.mp3','wb') as f:
         f.write(audio_data)
     # print(output["message"])
     # for i, mask in enumerate(output['mask_output']):

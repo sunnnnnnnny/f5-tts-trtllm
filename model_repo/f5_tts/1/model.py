@@ -238,6 +238,27 @@ def pack_audio(io_buffer: BytesIO, data: np.ndarray, rate: int, media_type: str)
     io_buffer.seek(0)
     return io_buffer
 
+def chunk_text(text, max_chars=135):
+    """
+    Splits the input text into chunks, each with a maximum number of characters.
+    """
+    chunks = []
+    current_chunk = ""
+    # Split the text into sentences based on punctuation followed by whitespace
+    sentences = re.split(r"(?<=[;:,.!?])\s+|(?<=[；：，。！？])", text)
+
+    for sentence in sentences:
+        if len(current_chunk.encode("utf-8")) + len(sentence.encode("utf-8")) <= max_chars:
+            current_chunk += sentence + " " if sentence and len(sentence[-1].encode("utf-8")) == 1 else sentence
+        else:
+            if current_chunk:
+                chunks.append(current_chunk.strip())
+            current_chunk = sentence + " " if sentence and len(sentence[-1].encode("utf-8")) == 1 else sentence
+
+    if current_chunk:
+        chunks.append(current_chunk.strip())
+
+    return chunks
 
 class TritonPythonModel:
     def initialize(self, args):
@@ -397,13 +418,18 @@ class TritonPythonModel:
         #     "nc_4189_v3":"备胎外挂的设计不仅方便了更换轮胎，更增添了一份越野的气息。",
         # } 
         self.mel_features = {}
+        self.max_chars = {}
         for wav_name in mapping.keys():
             wav_path = self.path + wav_name
             samples, sr = load_audio(wav_path)
+            
             assert sr == 24000, "sample rate hardcoded in server"
             wav_len = torch.tensor(len(samples),dtype=torch.int32,device="cuda")
             wav = torch.tensor(np.array([samples], dtype=np.float32), dtype=torch.float32, device="cuda")
             # self.reference_text = prompt_mapping[mapping[wav_name]] # "七速双离合变速器不仅平顺，还提升了燃油经济性。"
+            ref_text = self.prompt_mapping[mapping[wav_name]]
+            max_chars = int(len(ref_text.encode("utf-8")) / (wav_len / sr) * (22 - wav_len / sr))
+            self.max_chars[mapping[wav_name]] = max_chars
 
             wav_len = wav_len.squeeze()
             assert wav.shape[0] == 1, "Only support batch size 1 for now."
@@ -448,6 +474,7 @@ class TritonPythonModel:
             reference_mel_len,
         ) = [], [], [], [], []
         mel_features_list = []
+        merge = []
         if self.use_perf:
             torch.cuda.nvtx.range_push("preprocess")
         for request in requests:
@@ -467,27 +494,31 @@ class TritonPythonModel:
             if len(target_text.encode("utf-8")) < 10:
                 local_speed = 0.3
             
-            text = self.prompt_mapping[speakers] + target_text
-            reference_target_texts_list.append(text)
+            text_chunks = chunk_text(target_text, max_chars=self.max_chars[speakers])
+            merge.append(len(text_chunks)) # eq: [1,1,3,4,1,1,1,1,1,1]
+            for i, chunk in enumerate(text_chunks):
+                text = self.prompt_mapping[speakers] + chunk
+                reference_target_texts_list.append(text)
 
-            if self.use_perf:
-                torch.cuda.nvtx.range_pop()
+                if self.use_perf:
+                    torch.cuda.nvtx.range_pop()
 
-            # mel_features = self.mel_features[speakers]
-            # mel_features_list.append(mel_features)
-            mel_features_list.append(self.mel_features[speakers])
-            
-            reference_mel_len.append(self.mel_features[speakers].shape[1])
-            estimated_reference_target_mel_len.append(
-                int(
-                    # self.mel_features[speakers].shape[1] * (1 + len(target_text.encode("utf-8")) / len(reference_text.encode("utf-8")))
-                    self.mel_features[speakers].shape[1] * (1 + len(target_text.encode("utf-8")) / len(self.prompt_mapping[speakers].encode("utf-8")) / local_speed)
+                # mel_features = self.mel_features[speakers]
+                # mel_features_list.append(mel_features)
+                mel_features_list.append(self.mel_features[speakers])
+                
+                reference_mel_len.append(self.mel_features[speakers].shape[1])
+                estimated_reference_target_mel_len.append(
+                    int(
+                        # self.mel_features[speakers].shape[1] * (1 + len(target_text.encode("utf-8")) / len(reference_text.encode("utf-8")))
+                        self.mel_features[speakers].shape[1] * (1 + len(chunk.encode("utf-8")) / len(self.prompt_mapping[speakers].encode("utf-8")) / local_speed)
+                    )
                 )
-            )
 
         max_seq_len = min(max(estimated_reference_target_mel_len), self.max_mel_len)
 
-        batch = len(requests)
+        # batch = len(requests)
+        batch = len(mel_features_list)
         mel_features = torch.zeros((batch, max_seq_len, self.n_mel_channels), dtype=torch.float16).to(self.device)
         for i, mel in enumerate(mel_features_list):
             mel_features[i, : mel.shape[1], :] = mel
@@ -522,17 +553,22 @@ class TritonPythonModel:
             torch.cuda.nvtx.range_push("vocoder")
 
         responses = []
-        for i in range(batch):
-            ref_me_len = reference_mel_len[i]
-            estimated_mel_len = estimated_reference_target_mel_len[i]
-            denoised_one_item = denoised[i, ref_me_len:estimated_mel_len, :].unsqueeze(0).transpose(1, 2)
-            audio = self.forward_vocoder(denoised_one_item)
-            rms = torch.sqrt(torch.mean(torch.square(audio)))
-            if rms < self.target_rms:
-                audio = audio * self.target_rms / rms
+        index = 0
+        for i,num in enumerate(merge):  # batch # eq: [1,1,3,4,1,1,1,1,1,1]
+            whole_audio = torch.tensor([], dtype=torch.float32).to(self.device)
+            for j in range(num):
+                ref_me_len = reference_mel_len[index]
+                estimated_mel_len = estimated_reference_target_mel_len[index]
+                denoised_one_item = denoised[index, ref_me_len:estimated_mel_len, :].unsqueeze(0).transpose(1, 2)
+                audio = self.forward_vocoder(denoised_one_item)
+                rms = torch.sqrt(torch.mean(torch.square(audio)))
+                if rms < self.target_rms:
+                    audio = audio * self.target_rms / rms
+                whole_audio = torch.cat((whole_audio, audio), dim=1)
+                index += 1
             
             # 后处理相关逻辑
-            _, wav_data = audio_postprocess(audio = audio.squeeze(),sr=self.target_audio_sample_rate, speed_factor=speed_factor)
+            _, wav_data = audio_postprocess(audio = whole_audio.squeeze(),sr=self.target_audio_sample_rate, speed_factor=speed_factor)
             wav_data = pack_audio(BytesIO(), wav_data, self.target_audio_sample_rate, "wav").getvalue()
             wav = convert_wav_bytes_to_mp3_bytes(wav_data, volume=volume)
             data = base64.b64encode(wav).decode('utf-8')
