@@ -115,34 +115,30 @@ def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
             # 解码音频数据
             data = res["outputs"][0]["data"][0]
             audio_data = base64.b64decode(data)
+            all_audio_bytes.append(audio_bytes)
             
-            # 计算单个片段的时长
-            total_bits = len(audio_data) * 8
-            duration = total_bits / (32 * 1000)
-            print(f"片段 {i+1} 时长: {duration:.2f} 秒")
-            
-            # 将音频数据转换为numpy数组（假设是PCM格式）
-            audio_np = np.frombuffer(audio_data, dtype=np.int16)
-            all_audio_data.append(audio_np)
+            # 计算单个片段的时长（简单估算）
+            # 注意：对于压缩格式，这种计算方式可能不准确
+            chunk_bits = len(audio_bytes) * 8
+            chunk_duration = chunk_bits / (32 * 1000)  # 假设32kbps的比特率
+            total_duration += chunk_duration
+            print(f"片段 {i+1} 时长: {chunk_duration:.2f} 秒")
             
         except Exception as e:
             print(f"处理片段 {i+1} 时出错: {str(e)}")
             continue
     
-    # 合并所有音频片段（直接拼
-    # 关键：检查是否有有效音频数据
-    if not all_audio_data:
+    # 检查是否有有效音频数据
+    if not all_audio_bytes:
         print("所有文本片段处理失败，没有生成任何音频数据")
-        return None, 0  # 返回None表示失败
-    # 直接拼接所有音频片段
-    final_audio = np.concatenate(all_audio_data)
+        return None, 0
     
-    # 计算总时长
-    total_duration = len(final_audio) / target_sample_rate
+    # 直接拼接所有音频字节（适合同种格式）
+    # 如果只有一个片段，直接返回该片段
+    final_audio = b''.join(all_audio_bytes) if len(all_audio_bytes) > 1 else all_audio_bytes[0]
+    
     print(f"合并后总时长: {total_duration:.2f} 秒")
-    
-    # 将最终音频转换回字节
-    return final_audio.tobytes(),total_duration
+    return final_audio, total_duration
 
 @app.post("/call_ch_tts_jiasu")
 async def inference_tts(request: Request):
