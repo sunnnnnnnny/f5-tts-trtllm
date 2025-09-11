@@ -83,10 +83,9 @@ def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
     print(f"文本已切分为 {len(text_chunks)} 个片段")
     
     all_audio_data = []
-    
     for i, chunk in enumerate(text_chunks):
         print(f"处理第 {i+1}/{len(text_chunks)} 个文本片段")
-        
+        print('chunk',chunk)
         # 构建单个片段的请求数据
         inputs = {
             "text": chunk,
@@ -122,6 +121,11 @@ def text_to_speech(text, spk, speed_factor, volume, target_sample_rate=16000):
             duration = total_bits / (32 * 1000)
             print(f"片段 {i+1} 时长: {duration:.2f} 秒")
             
+            # 关键：检查是否有有效音频数据
+            if not all_audio_data:
+                print("所有文本片段处理失败，没有生成任何音频数据")
+                return None, 0  # 返回None表示失败
+
             # 将音频数据转换为numpy数组（假设是PCM格式）
             audio_np = np.frombuffer(audio_data, dtype=np.int16)
             all_audio_data.append(audio_np)
