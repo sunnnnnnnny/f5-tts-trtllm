@@ -150,7 +150,7 @@ def audio_postprocess(audio,sr:int=32000,batch_index_list:list=None,
                         ):
     if not isinstance(audio, np.ndarray):
         audio = np.array(audio)
-    print('speed_factor',speed_factor)
+    # print('speed_factor',speed_factor)
     try:
         if speed_factor != 1.0:
             # 创建零填充波形
