@@ -6,6 +6,7 @@ import base64
 import json
 import traceback
 import uvicorn
+import func_timeout
 from func_timeout import func_set_timeout
 from tools.log import log,Loggers
 from tools.save_cloud import get_s3_client
