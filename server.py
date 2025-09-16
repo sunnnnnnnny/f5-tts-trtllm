@@ -194,6 +194,7 @@ async def inference_tts(request: Request):
         req["data"]["Input"]["cost_time"] = cost_time
         req["data"]["Input"]["rtf"] = rtf
         log.info(f"final req: {req}")
+
         try:
             output_data = call_timestampe(orig_text,base64.b64encode(audio_bytes).decode('utf-8'))
         except Exception as e:
@@ -211,14 +212,25 @@ async def inference_tts(request: Request):
             #         'subtitles':None
             #     } 
             # }
+        output_dict = {'audio': base64.b64encode(audio_bytes).decode('utf-8')}
         response = {
             "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
             "code": 0,
             "message": "Success",
             "userRequestId": userRequestId,
             "version": "nc_yc_tts_v3",
-            'data': output_data['data']
+            'data': {
+                "Audio":output_dict
+            }
         }
+        # response = {
+        #     "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
+        #     "code": 0,
+        #     "message": "Success",
+        #     "userRequestId": userRequestId,
+        #     "version": "nc_yc_tts_v3",
+        #     'data': output_data['data']
+        # }
         return response
         
     except Exception as e:
@@ -227,7 +239,7 @@ async def inference_tts(request: Request):
         return {
             "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
             "code": 1500,
-            "message": "SysError",
+            "message": e,
             "userRequestId": userRequestId,
             "version": "nc_yc_tts_v3",
         }
