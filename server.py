@@ -212,25 +212,14 @@ async def inference_tts(request: Request):
             #         'subtitles':None
             #     } 
             # }
-        output_dict = {'audio': base64.b64encode(audio_bytes).decode('utf-8')}
         response = {
             "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
             "code": 0,
             "message": "Success",
             "userRequestId": userRequestId,
             "version": "nc_yc_tts_v3",
-            'data': {
-                "Audio":output_dict
-            }
+            'data': output_data['data']
         }
-        # response = {
-        #     "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
-        #     "code": 0,
-        #     "message": "Success",
-        #     "userRequestId": userRequestId,
-        #     "version": "nc_yc_tts_v3",
-        #     'data': output_data['data']
-        # }
         return response
         
     except Exception as e:
