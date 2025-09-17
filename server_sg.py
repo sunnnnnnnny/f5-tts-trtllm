@@ -243,7 +243,7 @@ async def inference_tts(request: Request):
                 log.info('执行函数超时')
         cost_time = str(time.time() - t0)
         log.info("cost time : " + cost_time)
-        rtf = float(cost_time) / duration
+        rtf = float(cost_time) / total_duration
         log.info(f"rtf: {rtf}")
         req["data"]["Input"]["cost_time"] = cost_time
         req["data"]["Input"]["rtf"] = rtf
