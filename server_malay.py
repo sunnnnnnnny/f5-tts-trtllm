@@ -14,6 +14,7 @@ import os
 from fastapi import FastAPI, UploadFile, Form, File, Body
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, Response, File, UploadFile, Form, Request
 
 ark_mode = os.getenv("ark")
 app = FastAPI()
@@ -68,7 +69,101 @@ def tts_replace(text, ark_mode="prod", data_type="malay_tts", userRequestId=""):
     return result
 
 
-from fastapi import FastAPI, Response, File, UploadFile, Form, Request
+def chunk_text(text, max_chars=135):
+    """
+    Splits the input text into chunks, each with a maximum number of characters.
+    """
+    chunks = []
+    current_chunk = ""
+    # Split the text into sentences based on punctuation followed by whitespace
+    sentences = re.split(r"(?<=[;:,.!?])\s+|(?<=[；：，。！？])", text)
+
+    for sentence in sentences:
+        if len(current_chunk.encode("utf-8")) + len(sentence.encode("utf-8")) <= max_chars:
+            current_chunk += sentence + " " if sentence and len(sentence[-1].encode("utf-8")) == 1 else sentence
+        else:
+            if current_chunk:
+                chunks.append(current_chunk.strip())
+            current_chunk = sentence + " " if sentence and len(sentence[-1].encode("utf-8")) == 1 else sentence
+
+    if current_chunk:
+        chunks.append(current_chunk.strip())
+
+    return chunks
+
+
+def text_to_speech(text, spk, speed_factor, volume,audio_type, target_sample_rate=16000):
+    # 将文本切分成多个块
+    text_chunks = chunk_text(text)
+    
+    all_audio_segments = []   # 直接存储字节数据
+    total_duration = 0.01  # 总时长
+    for i, chunk in enumerate(text_chunks):
+        print(f"处理第 {i+1}/{len(text_chunks)} 个文本片段")
+        # 构建单个片段的请求数据
+        inputs = {
+            "text": chunk,
+            "speaker": spk,
+            "speed_factor": speed_factor,
+            "volume": volume,
+            "audio_type":audio_type
+        }
+        request_data = {
+            "inputs": [
+                {
+                    "name": "input",
+                    "shape": [1, 1],
+                    "datatype": "BYTES",
+                    "data": [json.dumps(inputs, ensure_ascii=False)]
+                },
+            ],
+            "outputs": [{"name": "waveform"}]
+        }
+        
+        try:
+            # 发送请求到TTS服务
+            res = requests.post(
+                url="http://localhost:8000/v2/models/f5_tts/versions/1/infer",
+                json=request_data
+            ).json()
+            
+            # 解码音频数据
+            data = res["outputs"][0]["data"][0]
+            audio_bytes = base64.b64decode(data)
+
+            # 使用pydub加载音频数据
+            audio_segment = AudioSegment.from_file(
+                io.BytesIO(audio_bytes), 
+                format="mp3"
+            )
+
+            # 记录时长
+            chunk_duration = len(audio_segment) / 1000  # 转换为秒
+            total_duration += chunk_duration
+            print(f"片段 {i+1} 时长: {chunk_duration:.2f} 秒")
+            
+            all_audio_segments.append(audio_segment)
+
+        except Exception as e:
+            print(f"处理片段 {i+1} 时出错: {str(e)}")
+    
+    # 检查是否有有效音频
+    if not all_audio_segments:
+        print("所有文本片段处理失败，没有生成任何音频数据")
+        return None, 0
+    # 合并音频片段
+    combined = AudioSegment.empty()
+    for segment in all_audio_segments:
+        combined += segment
+    
+    # 导出为指定格式的字节数据
+    buffer = io.BytesIO()
+    combined.export(buffer, format="mp3")
+    final_audio = buffer.getvalue()
+    
+    print(f"合并后总时长: {total_duration:.2f} 秒")
+    return final_audio, total_duration
+
 @app.post("/call_malay_tts_jiasu")
 async def inference_tts(request: Request):
 
@@ -103,58 +198,59 @@ async def inference_tts(request: Request):
         )
         log.info(f'Generating speech for {spk}')
 
-        inputs = {
-            "text": text,
-            "speaker": spk,
-            "speed_factor": speed_factor,
-            "volume": volume,
-            "audio_type":audio_type,
-        }
-        request_data = {
-            "inputs": [
-                {
-                    "name": "input",
-                    "shape": [1,1],
-                    "datatype": "BYTES",
-                    "data": [json.dumps(inputs, ensure_ascii=False)]
-                },
-            ],
-            "outputs": [{"name": "waveform"}]
-        }
-        try:
+        audio_bytes,total_duration = text_to_speech(text=text,spk=spk,speed_factor=speed_factor,volume=volume,audio_type=audio_type)
+        # inputs = {
+        #     "text": text,
+        #     "speaker": spk,
+        #     "speed_factor": speed_factor,
+        #     "volume": volume,
+        #     "audio_type":audio_type,
+        # }
+        # request_data = {
+        #     "inputs": [
+        #         {
+        #             "name": "input",
+        #             "shape": [1,1],
+        #             "datatype": "BYTES",
+        #             "data": [json.dumps(inputs, ensure_ascii=False)]
+        #         },
+        #     ],
+        #     "outputs": [{"name": "waveform"}]
+        # }
+        # try:
 
-            res = requests.post(url="http://localhost:8000/v2/models/f5_tts/versions/1/infer", json=request_data).json()
-            # res = requests.post(url="http://aiplatform-gn.inneryiche.com/v2/models/f5_tts/infer", json=request_data)
-            data = res["outputs"][0]["data"][0]
-            audio_data = base64.b64decode(data)
-            total_bits = len(audio_data) * 8
-            duration = total_bits / (32 * 1000)
-            print(f"Audio duration: {duration} seconds")
-        except Exception as e:
-            torch.cuda.empty_cache()
-            log.exception(traceback.format_exc())
-            return {
-                "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
-                "code": 1500,
-                "message": "TTS error",
-                "userRequestId": userRequestId,
-                "version": "nc_yc_tts_v3",
-            }
+        #     res = requests.post(url="http://localhost:8000/v2/models/f5_tts/versions/1/infer", json=request_data).json()
+        #     # res = requests.post(url="http://aiplatform-gn.inneryiche.com/v2/models/f5_tts/infer", json=request_data)
+        #     data = res["outputs"][0]["data"][0]
+        #     audio_data = base64.b64decode(data)
+        #     total_bits = len(audio_data) * 8
+        #     duration = total_bits / (32 * 1000)
+        #     print(f"Audio duration: {duration} seconds")
+        # except Exception as e:
+        #     torch.cuda.empty_cache()
+        #     log.exception(traceback.format_exc())
+        #     return {
+        #         "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
+        #         "code": 1500,
+        #         "message": "TTS error",
+        #         "userRequestId": userRequestId,
+        #         "version": "nc_yc_tts_v3",
+        #     }
         # 保存音频至云端。
         if userRequestId:
             try:
-                update_mp3(audio_data, userRequestId)
+                update_mp3(audio_bytes, userRequestId)
             except func_timeout.exceptions.FunctionTimedOut:
                 log.info('执行函数超时')
         cost_time = str(time.time() - t0)
         log.info("cost time : " + cost_time)
-        rtf = float(cost_time) / duration
+        rtf = float(cost_time) / total_duration
         log.info(f"rtf: {rtf}")
         req["data"]["Input"]["cost_time"] = cost_time
         req["data"]["Input"]["rtf"] = rtf
         req["data"]["Input"]["text"] = text
         log.info(f"final req: {req}")
-        output_dict = {'audio': data}
+        output_dict = {'audio': base64.b64encode(audio_bytes).decode('utf-8')}
         response = {
             "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
             "code": 0,
