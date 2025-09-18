@@ -135,10 +135,13 @@ def text_to_speech(text, spk, speed_factor, volume,audio_type, target_sample_rat
             data = res["outputs"][0]["data"][0]
             audio_bytes = base64.b64decode(data)
 
+            with open('/workspace/'+spk+"_"+chunk+'.mp3','wb') as f:
+                f.write(audio_bytes)
+            
             # 使用pydub加载音频数据
             audio_segment = AudioSegment.from_file(
                 io.BytesIO(audio_bytes), 
-                format="mp3"
+                format=audio_type
             )
 
             # 记录时长
