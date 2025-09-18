@@ -102,7 +102,7 @@ def text_to_speech(text, spk, speed_factor, volume,audio_type, target_sample_rat
     all_audio_segments = []   # 直接存储字节数据
     total_duration = 0.01  # 总时长
     for i, chunk in enumerate(text_chunks):
-        print(f"处理第 {i+1}/{len(text_chunks)} 个文本片段")
+        log.info(f"处理第 {i+1}/{len(text_chunks)} 个文本片段")
         # 构建单个片段的请求数据
         inputs = {
             "text": chunk,
@@ -137,7 +137,7 @@ def text_to_speech(text, spk, speed_factor, volume,audio_type, target_sample_rat
             # 使用pydub加载音频数据
             audio_segment = AudioSegment.from_file(
                 io.BytesIO(audio_bytes), 
-                format="mp3"
+                format=audio_type
             )
 
             # 记录时长
@@ -148,12 +148,9 @@ def text_to_speech(text, spk, speed_factor, volume,audio_type, target_sample_rat
             all_audio_segments.append(audio_segment)
 
         except Exception as e:
-            print(f"处理片段 {i+1} 时出错: {str(e)}")
+            log.error(f"处理片段 {i+1} 时出错: {str(e)}")
+            raise
     
-    # 检查是否有有效音频
-    if not all_audio_segments:
-        print("所有文本片段处理失败，没有生成任何音频数据")
-        return None, 0
     # 合并音频片段
     combined = AudioSegment.empty()
     for segment in all_audio_segments:
@@ -164,10 +161,10 @@ def text_to_speech(text, spk, speed_factor, volume,audio_type, target_sample_rat
     combined.export(buffer, format="mp3")
     final_audio = buffer.getvalue()
     
-    print(f"合并后总时长: {total_duration:.2f} 秒")
+    log.info(f"合并后总时长: {total_duration:.2f} 秒")
     return final_audio, total_duration
 
-@app.post("/call_malay_tts_jiasu")
+@app.post("/call_malay_tts")
 async def inference_tts(request: Request):
 
     try:
@@ -245,6 +242,7 @@ async def inference_tts(request: Request):
                 update_mp3(audio_bytes, userRequestId)
             except func_timeout.exceptions.FunctionTimedOut:
                 log.info('执行函数超时')
+                raise
         cost_time = str(time.time() - t0)
         log.info("cost time : " + cost_time)
         rtf = float(cost_time) / total_duration
@@ -272,7 +270,7 @@ async def inference_tts(request: Request):
         return {
             "traceId": "7788ed19-8e6d-423d-b4ed-7a23123d3c2f",
             "code": 1500,
-            "message": "SysError",
+            "message": e,
             "userRequestId": userRequestId,
             "version": "malay_tts_v1",
         }
