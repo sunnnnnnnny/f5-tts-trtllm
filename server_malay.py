@@ -136,8 +136,7 @@ def text_to_speech(text, spk, speed_factor, volume,audio_type, target_sample_rat
 
             # 使用pydub加载音频数据
             audio_segment = AudioSegment.from_file(
-                io.BytesIO(audio_bytes), 
-                format=audio_type
+                io.BytesIO(audio_bytes)
             )
 
             # 记录时长
@@ -158,7 +157,7 @@ def text_to_speech(text, spk, speed_factor, volume,audio_type, target_sample_rat
     
     # 导出为指定格式的字节数据
     buffer = io.BytesIO()
-    combined.export(buffer, format="mp3")
+    combined.export(buffer, format=audio_type)
     final_audio = buffer.getvalue()
     
     log.info(f"合并后总时长: {total_duration:.2f} 秒")
