@@ -175,7 +175,7 @@ def call_tts(orig_text:str,text:str,speaker:str,file_name:str):
     # print('response',response)
     print('---------------------')
     audio_data = base64.b64decode(output['audio'])  # base64.b64decode(audio))
-    with open('/sharedir/nlp/workspace/guohu/project/tts_server/f5-tts-trtllm/client/output/'+file_name,'wb') as f:
+    with open('/sharedir/nlp/workspace/guohu/project/tts_server/f5-tts-trtllm/client/output/output_ch/'+file_name,'wb') as f:
         f.write(audio_data)
     return output['audio']# ,output['subtitles']
 
@@ -189,10 +189,11 @@ if __name__ == '__main__':
         "nc_5_v3","nc_111_v3","nc_4146_v3","nc_4148_v3","nc_4149_v3","nc_4156_v3","nc_4189_v3","nc_4192_v3","nc_4193_v3",
         "nc_4195_v3","nc_4196_v3","nc_4197_v3","nc_4206_v3","nc_4277_v3","nc_4278_v3",
     ]
+    speakers = [ "nc_4100_v3","nc_6546_v3","nc_5118_v3"]
     dataframe = pd.read_csv('/sharedir/nlp/workspace/guohu/real_live_data/duanshipin_dataset/test.csv', sep='\t')
     for j in range(len(speakers)):
         for i ,value in dataframe.iterrows():
-            if i > 0:break
+            if i >0 :break
             text = tts_replace(text=value['text'],extra_info=None,ark_mode='prod',data_type = "universal_tts")
             texts = text_split(text)
             for m in range(len(texts)):

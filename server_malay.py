@@ -157,7 +157,23 @@ def text_to_speech(text, spk, speed_factor, volume,audio_type, target_sample_rat
     
     # 导出为指定格式的字节数据
     buffer = io.BytesIO()
-    combined.export(buffer, format=audio_type)
+    # combined.export(buffer, format=audio_type)
+    if audio_type == "opus":
+        combined.export(
+            buffer,
+            format=audio_type,
+            bitrate="256k",
+            parameters=[
+                "-strict", "-2", 
+                "-page_duration", "20",          # 分页时长
+                "-frame_duration", "20",         # Opus 帧时长
+                # "-application", "audio",         # 优化模式（voip/audio）
+                # "-vbr", "on",                    # 启用可变比特率
+                # "-compression_level", "10"       # 最高压缩质量
+            ]
+        )
+    else:
+        combined.export(buffer, format=audio_type)      
     final_audio = buffer.getvalue()
     
     log.info(f"合并后总时长: {total_duration:.2f} 秒")
