@@ -25,10 +25,9 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 import json
 import os
-import time
+
 import jieba
 import torch
-import torch.nn.functional as F
 import torchaudio
 import triton_python_backend_utils as pb_utils
 from f5_tts_trtllm import F5TTS
@@ -69,10 +68,6 @@ def get_tokenizer(vocab_file_path: str):
 
 
 def convert_char_to_pinyin(reference_target_texts_list, polyphone=True):
-    # if jieba.dt.initialized is False:
-    #     jieba.default_logger.setLevel(50)  # CRITICAL
-    #     jieba.initialize()
-
     final_reference_target_texts_list = []
     custom_trans = str.maketrans(
         {";": ",", "“": '"', "”": '"', "‘": "'", "’": "'"}
@@ -109,7 +104,6 @@ def convert_char_to_pinyin(reference_target_texts_list, polyphone=True):
 
     return final_reference_target_texts_list
 
-
 def load_audio(wav_path, target_sample_rate=24000):
     assert target_sample_rate == 24000, "hard coding in server"
     if isinstance(wav_path, dict):
@@ -124,24 +118,14 @@ def load_audio(wav_path, target_sample_rate=24000):
         samples = resample(samples, num_samples)
     return samples, target_sample_rate
 
-
 def list_str_to_idx(
     text: list[str] | list[list[str]],
     vocab_char_map: dict[str, int],  # {char: idx}
     padding_value=-1,
 ):  # noqa: F722
     list_idx_tensors = [torch.tensor([vocab_char_map.get(c, 0) for c in t]) for t in text]  # pinyin or char style
-    return list_idx_tensors
-
-# 预处理
-def has_two_or_more_uppercase(text):
-    count = 0
-    for char in text:
-        if char.isupper():  # 判断是否为大写字母（A-Z）
-            count += 1
-            if count >= 2:  # 提前终止循环，优化性能
-                return True
-    return count >= 2  # 处理遍历完所有字符后才达到2的情况
+    text = pad_sequence(list_idx_tensors, padding_value=padding_value, batch_first=True)
+    return text
 
 # 后处理逻辑
 def audio_postprocess(audio,sr:int=32000,batch_index_list:list=None,
@@ -163,7 +147,6 @@ def audio_postprocess(audio,sr:int=32000,batch_index_list:list=None,
         print(f"Failed to change speed of audio: \n{e}")
 
     return sr,audio
-
 
 def speed_change(input_audio:np.ndarray, speed:float, sr:int):
 
@@ -196,9 +179,6 @@ def speed_change(input_audio:np.ndarray, speed:float, sr:int):
         processed_audio = processed_audio.reshape((-1, channels))
 
     return processed_audio
-
-
-
 
 def convert_wav_bytes_to_mp3_bytes(wav_bytes, sample_rate=16000, bitrate="32k", volume=0):
     """
@@ -238,19 +218,17 @@ def pack_audio(io_buffer: BytesIO, data: np.ndarray, rate: int, media_type: str)
     io_buffer.seek(0)
     return io_buffer
 
-
 class TritonPythonModel:
     def initialize(self, args):
         self.use_perf = True
         self.device = torch.device("cuda")
         self.target_audio_sample_rate = 24000
-        self.target_rms = 0.15  # target rms for audio
+        self.target_rms = 0.15  # least rms when inference, normalize to if lower
         self.n_fft = 1024
         self.win_length = 1024
         self.hop_length = 256
         self.n_mel_channels = 100
-        self.max_mel_len = 3000
-        self.head_dim = 64
+        self.max_mel_len = 3000    
 
         parameters = json.loads(args["model_config"])["parameters"]
         for key, value in parameters.items():
@@ -289,7 +267,7 @@ class TritonPythonModel:
             self.compute_mel_fn = self.get_vocos_mel_spectrogram
         elif self.vocoder == "bigvgan":
             self.compute_mel_fn = self.get_bigvgan_mel_spectrogram
-		
+
         self.path = parameters["wav_path"]
         mapping = {
             # 0530版本
@@ -416,6 +394,7 @@ class TritonPythonModel:
             # wav = wav.to(self.device)
             self.mel_features[mapping[wav_name]] = self.compute_mel_fn(wav)
 
+
     def get_vocos_mel_spectrogram(self, waveform):
         mel = self.mel_stft(waveform)
         mel = mel.clamp(min=1e-5).log()
@@ -439,14 +418,15 @@ class TritonPythonModel:
 
     def execute(self, requests):
         begin = time.time()
-        
+
         (
             reference_text_list,
             target_text_list,
             reference_target_texts_list,
             estimated_reference_target_mel_len,
             reference_mel_len,
-        ) = [], [], [], [], []
+            reference_rms_list,
+        ) = [], [], [], [], [], []
         mel_features_list = []
         if self.use_perf:
             torch.cuda.nvtx.range_push("preprocess")
@@ -488,25 +468,15 @@ class TritonPythonModel:
         max_seq_len = min(max(estimated_reference_target_mel_len), self.max_mel_len)
 
         batch = len(requests)
-        mel_features = torch.zeros((batch, max_seq_len, self.n_mel_channels), dtype=torch.float16).to(self.device)
+        mel_features = torch.zeros((batch, max_seq_len, self.n_mel_channels), dtype=torch.float32).to(self.device)
         for i, mel in enumerate(mel_features_list):
             mel_features[i, : mel.shape[1], :] = mel
 
         reference_mel_len_tensor = torch.LongTensor(reference_mel_len).to(self.device)
 
         pinyin_list = convert_char_to_pinyin(reference_target_texts_list, polyphone=True)
-        # print(pinyin_list)
         text_pad_sequence = list_str_to_idx(pinyin_list, self.vocab_char_map)
 
-        for i, item in enumerate(text_pad_sequence):
-            text_pad_sequence[i] = F.pad(
-                item, (0, estimated_reference_target_mel_len[i] - len(item)), mode="constant", value=-1
-            )
-            text_pad_sequence[i] += 1  # WAR: 0 is reserved for padding token, hard coding in F5-TTS
-        text_pad_sequence = pad_sequence(text_pad_sequence, padding_value=-1, batch_first=True).to(self.device)
-        text_pad_sequence = F.pad(
-            text_pad_sequence, (0, max_seq_len - text_pad_sequence.shape[1]), mode="constant", value=-1
-        )
         if self.use_perf:
             torch.cuda.nvtx.range_pop()
 
@@ -523,14 +493,13 @@ class TritonPythonModel:
 
         responses = []
         for i in range(batch):
-            ref_me_len = reference_mel_len[i]
+            ref_mel_len = reference_mel_len[i]
             estimated_mel_len = estimated_reference_target_mel_len[i]
-            denoised_one_item = denoised[i, ref_me_len:estimated_mel_len, :].unsqueeze(0).transpose(1, 2)
+            denoised_one_item = denoised[i, ref_mel_len:estimated_mel_len, :].unsqueeze(0).transpose(1, 2)
             audio = self.forward_vocoder(denoised_one_item)
-            rms = torch.sqrt(torch.mean(torch.square(audio)))
-            if rms < self.target_rms:
-                audio = audio * self.target_rms / rms
-            
+            if reference_rms_list[i] < self.target_rms:
+                audio = audio * reference_rms_list[i] / self.target_rms
+
             # 后处理相关逻辑
             _, wav_data = audio_postprocess(audio = audio.squeeze(),sr=self.target_audio_sample_rate, speed_factor=speed_factor)
             wav_data = pack_audio(BytesIO(), wav_data, self.target_audio_sample_rate, "wav").getvalue()
@@ -543,5 +512,6 @@ class TritonPythonModel:
             responses.append(inference_response)
         if self.use_perf:
             torch.cuda.nvtx.range_pop()
+
         print("tritonserver time:", time.time()-begin)
         return responses
