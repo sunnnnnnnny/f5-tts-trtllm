@@ -43,11 +43,12 @@ data_list = ["欢迎来到潜江三环劲通店的直播间!",
              "卖车不报价，买卖不成啊，对不对?",
              "人气旺旺旺不停，直播间里喜盈盈；快来一起凑热闹，好运伴你永不停!",
              "家人们，今天咱们聊聊天籁 二点零升 XL-TLS 悦享版，这款车型真的太有性价比了!"]
-# data_list = ["还在等什么?",
-#             "这么好的机会，不抓紧就真的可惜啦!"]
+data_list = ["还在等什么?",
+             "这么好的机会，不抓紧就真的可惜啦!"]
 
 def call_tts(orig_text: str = '', text: str = '', speaker: str = 'nc_4100_v3', file_name: str = 'test.mp3'):
     t = random.choice(data_list)
+    print(t)
     # t = "还在等什么?"
     # t = "这么好的机会，不抓紧就真的可惜啦!"
             
@@ -97,7 +98,7 @@ def call_tts(orig_text: str = '', text: str = '', speaker: str = 'nc_4100_v3', f
 if __name__ == '__main__':
     for j in tqdm(range(1)):
         t_list = list()
-        for i in range(1):
+        for i in range(2):
             t = Thread(target=call_tts)
             t.start()
             t_list.append(t)

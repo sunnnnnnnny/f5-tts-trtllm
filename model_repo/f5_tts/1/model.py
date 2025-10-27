@@ -48,6 +48,7 @@ import ffmpeg
 import multiprocessing
 import requests
 from io import BytesIO
+import time
 
 def get_tokenizer(vocab_file_path: str):
     """
@@ -126,6 +127,17 @@ def list_str_to_idx(
     list_idx_tensors = [torch.tensor([vocab_char_map.get(c, 0) for c in t]) for t in text]  # pinyin or char style
     text = pad_sequence(list_idx_tensors, padding_value=padding_value, batch_first=True)
     return text
+
+# 预处理
+def has_two_or_more_uppercase(text):
+    count = 0
+    for char in text:
+        if char.isupper():  # 判断是否为大写字母（A-Z）
+            count += 1
+            if count >= 2:  # 提前终止循环，优化性能
+                return True
+    return count >= 2  # 处理遍历完所有字符后才达到2的情况
+
 
 # 后处理逻辑
 def audio_postprocess(audio,sr:int=32000,batch_index_list:list=None,
@@ -497,8 +509,9 @@ class TritonPythonModel:
             estimated_mel_len = estimated_reference_target_mel_len[i]
             denoised_one_item = denoised[i, ref_mel_len:estimated_mel_len, :].unsqueeze(0).transpose(1, 2)
             audio = self.forward_vocoder(denoised_one_item)
-            if reference_rms_list[i] < self.target_rms:
-                audio = audio * reference_rms_list[i] / self.target_rms
+            rms = torch.sqrt(torch.mean(torch.square(audio)))
+            if rms < self.target_rms:
+                audio = audio * self.target_rms / rms
 
             # 后处理相关逻辑
             _, wav_data = audio_postprocess(audio = audio.squeeze(),sr=self.target_audio_sample_rate, speed_factor=speed_factor)
