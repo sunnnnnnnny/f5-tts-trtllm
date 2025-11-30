@@ -257,7 +257,7 @@ async def inference_tts(request: Request):
                 update_mp3(audio_bytes, userRequestId)
             except func_timeout.exceptions.FunctionTimedOut:
                 log.info('执行函数超时')
-                raise
+                # raise
         cost_time = str(time.time() - t0)
         log.info("cost time : " + cost_time)
         rtf = float(cost_time) / total_duration
