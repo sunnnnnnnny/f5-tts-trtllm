@@ -8,12 +8,10 @@ hub.bitautotech.com/nlp/tts-server:f5-tts-trtllm-v1_1202
 
 
 # conver model
- - modelk可选 F5TTS_Base | F5TTS_v1_Base
+ - model可选 F5TTS_Base | F5TTS_v1_Base
  - 替换要更新的模型"$F5_TTS_HF_DOWNLOAD_PATH/$model/model_30000.pt"
+ — 假如服务 gpu 更换，需要重新生成vocos，bash scripts/export_vocos_trt.sh *.onnx *.plan
 bash scripts/convert.sh
-
-假如服务 gpu 更换，需要重新生成vocos
-bash scripts/export_vocos_trt.sh *.onnx *.plan
 
 
 # server
