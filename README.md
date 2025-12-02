@@ -17,6 +17,7 @@ bash scripts/export_vocos_trt.sh *.onnx *.plan
 
 
 # server
+ - 修改./model_repo/f5_tts/config.pbtxt对应文件路径
 ```
 rm ./model_repo/vocoder/1/vocoder.plan && ln -s /models/F5/vocos-mel-24khz/vocos_vocoder.plan  ./model_repo/vocoder/1/vocoder.plan && (uvicorn server:app --workers 16 --host 0.0.0.0 --port 50005 --timeout-keep-alive 80 &); && tritonserver --model-repository=./model_repo
 ```
