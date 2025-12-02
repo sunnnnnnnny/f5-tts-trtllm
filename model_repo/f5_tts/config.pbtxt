@@ -21,15 +21,15 @@ dynamic_batching {
 parameters [
   {
     key: "vocab_file"
-    value: { string_value: "/models/F5/ch_model_1027/F5-TTS/F5TTS_v1_Base/vocab.txt"}
+    value: { string_value: "/models/F5/f5tts_base/F5TTS_Base/vocab.txt"}
   },
   {
    key: "model_path", 
-   value: {string_value:"/models/F5/ch_model_1027/F5-TTS/F5TTS_v1_Base/model_30000.pt"}
+   value: {string_value:"/models/F5/f5tts_base/F5TTS_Base/model_1200000.safetensors"}
   },
   {
    key: "tllm_model_dir", 
-   value: {string_value:"/models/F5/ch_model_1027/f5_trt_llm_engine"}
+   value: {string_value:"/models/F5/f5tts_base/F5TTS_Base/trtllm_engine"}
   },
   {
    key: "reference_audio_sample_rate", 
