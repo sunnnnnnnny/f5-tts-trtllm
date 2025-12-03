@@ -46,20 +46,21 @@ data_list = ["欢迎来到潜江三环劲通店的直播间!",
 # data_list = ["还在等什么?",
 #             "这么好的机会，不抓紧就真的可惜啦!"]
 
-def call_tts(orig_text: str = '', text: str = '', speaker: str = 'nc_4100_v3', file_name: str = 'test.mp3'):
-    t = random.choice(data_list)
-    # t = "还在等什么?"
-    # t = "这么好的机会，不抓紧就真的可惜啦!"
-            
+spk_name_list = ["koiparisa", "mongkolcarcenter", "monotoolofficial", "patrixtrade", "siam","thaigreenagro", "podcast"]
+data_list = ["ยินดีต้อนรับสู่ห้องสตรีมสดอย่างเป็นทางการของเรา บอสใหม่! กดปุ่มติดตามที่มุมซ้ายบน เพื่อไม่ให้พลาดทุกการรับชม"] # 各位新进来的老板们，欢迎来到咱们的官方直播间，左上角点点关注，点关注不迷路。
+   
+
+def call_tts(text: str = '', speaker: str = 'nc_4100_v3', file_name: str = 'test.mp3'):
     sid = str(threading.get_ident()) + str(uuid.uuid1())
     
     # time.sleep(random.random())
     time1 = time.time()
     inputs = {
-        "text": t,
-        "speaker": "nc_4100_v3",
+        "text": text,
+        "speaker": speaker,
         "speed_factor": 1.0,
         "volume": 0,
+        "audio_type":"mp3",
         "userRequestId": "111111",
     }   
     request_data = {
@@ -95,12 +96,14 @@ def call_tts(orig_text: str = '', text: str = '', speaker: str = 'nc_4100_v3', f
 
 
 if __name__ == '__main__':
-    for j in tqdm(range(1)):
-        t_list = list()
-        for i in range(1):
-            t = Thread(target=call_tts)
-            t.start()
-            t_list.append(t)
+    # for j in tqdm(range(1)):
+    #     t_list = list()
+    #     for i in range(1):
+    #         t = Thread(target=call_tts)
+    #         t.start()
+    #         t_list.append(t)
 
-        for tt in t_list:
-            t.join()
+    #     for tt in t_list:
+    #         t.join()
+    for spk in spk_name_list:
+        call_tts(text=data_list[0], speaker=spk, file_name=f'test_{spk}.mp3')
