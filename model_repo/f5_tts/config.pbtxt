@@ -21,15 +21,15 @@ dynamic_batching {
 parameters [
   {
     key: "vocab_file"
-    value: { string_value: "/models/F5/ch_model/F5-TTS/F5TTS_v1_Base/vocab.txt"}
+    value: { string_value: "/sharedir/nlp/workspace/yuqiangz_living_data/models/F5TTS_Base/vocab.txt"}
   },
   {
    key: "model_path", 
-   value: {string_value:"/models/F5/ch_model/F5-TTS/F5TTS_v1_Base/model_30000.pt"}
+   value: {string_value:"/sharedir/nlp/workspace/yuqiangz_living_data/models/F5TTS_Base/model_1200000.pt"}
   },
   {
    key: "tllm_model_dir", 
-   value: {string_value:"/models/F5/ch_model/f5_trt_llm_engine"}
+   value: {string_value:"/sharedir/nlp/workspace/yuqiangz_living_data/models/F5TTS_Base_f5_trt_llm_engine"}
   },
   {
    key: "reference_audio_sample_rate", 
@@ -41,7 +41,7 @@ parameters [
   },
   {
    key: "wav_path",
-   value: {string_value:"/models/F5/ch_model/wav/"}
+   value: {string_value:"/sharedir_onlinev1/nlp/models/f5_models/spk_prompt/prompt_ch_1125_old/"}
   }
 ]
 
