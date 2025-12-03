@@ -43,11 +43,11 @@ data_list = ["欢迎来到潜江三环劲通店的直播间!",
              "卖车不报价，买卖不成啊，对不对?",
              "人气旺旺旺不停，直播间里喜盈盈；快来一起凑热闹，好运伴你永不停!",
              "家人们，今天咱们聊聊天籁 二点零升 XL-TLS 悦享版，这款车型真的太有性价比了!"]
-# data_list = ["还在等什么?",
-#             "这么好的机会，不抓紧就真的可惜啦!"]
+data_list = ["还在等什么?",
+            "这么好的机会，不抓紧就真的可惜啦!"]
 
-spk_name_list = ["koiparisa", "mongkolcarcenter", "monotoolofficial", "patrixtrade", "siam","thaigreenagro", "podcast"]
-data_list = ["ยินดีต้อนรับสู่ห้องสตรีมสดอย่างเป็นทางการของเรา บอสใหม่! กดปุ่มติดตามที่มุมซ้ายบน เพื่อไม่ให้พลาดทุกการรับชม"] # 各位新进来的老板们，欢迎来到咱们的官方直播间，左上角点点关注，点关注不迷路。
+# spk_name_list = ["koiparisa", "mongkolcarcenter", "monotoolofficial", "patrixtrade", "siam","thaigreenagro", "podcast"]
+# data_list = ["ยินดีต้อนรับสู่ห้องสตรีมสดอย่างเป็นทางการของเรา บอสใหม่! กดปุ่มติดตามที่มุมซ้ายบน เพื่อไม่ให้พลาดทุกการรับชม"] # 各位新进来的老板们，欢迎来到咱们的官方直播间，左上角点点关注，点关注不迷路。
    
 
 def call_tts(text: str = '', speaker: str = 'nc_4100_v3', file_name: str = 'test.mp3'):
@@ -105,5 +105,6 @@ if __name__ == '__main__':
 
     #     for tt in t_list:
     #         t.join()
+    spk_name_list = ["nc_4100_v3"]
     for spk in spk_name_list:
         call_tts(text=data_list[0], speaker=spk, file_name=f'test_{spk}.mp3')
